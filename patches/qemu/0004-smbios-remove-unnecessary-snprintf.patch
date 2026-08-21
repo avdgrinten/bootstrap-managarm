@@ -1,17 +1,17 @@
-From 702faa8a9f56dfc9af2e0494cb4ae792edad2311 Mon Sep 17 00:00:00 2001
+From 702a29d539769e156d55bab63e9135f83241d6cc Mon Sep 17 00:00:00 2001
 From: no92 <no92.mail@gmail.com>
 Date: Sun, 3 Nov 2024 22:25:49 +0100
-Subject: [PATCH 5/6] smbios: remove unnecessary snprintf
+Subject: [PATCH 4/5] smbios: remove unnecessary snprintf
 
 ---
  hw/smbios/smbios.c | 2 --
  1 file changed, 2 deletions(-)
 
 diff --git a/hw/smbios/smbios.c b/hw/smbios/smbios.c
-index 6b3d015..1609e1a 100644
+index 7d7141851b..9912f38121 100644
 --- a/hw/smbios/smbios.c
 +++ b/hw/smbios/smbios.c
-@@ -814,7 +814,6 @@ static void smbios_build_type_9_table(Error **errp)
+@@ -823,7 +823,6 @@ static void smbios_build_type_9_table(Error **errp)
  
  static void smbios_build_type_11_table(void)
  {
@@ -19,7 +19,7 @@ index 6b3d015..1609e1a 100644
      size_t i;
  
      if (type11.nvalues == 0) {
-@@ -823,7 +822,6 @@ static void smbios_build_type_11_table(void)
+@@ -832,7 +831,6 @@ static void smbios_build_type_11_table(void)
  
      SMBIOS_BUILD_TABLE_PRE(11, T11_BASE, true); /* required */
  
@@ -28,5 +28,5 @@ index 6b3d015..1609e1a 100644
  
      for (i = 0; i < type11.nvalues; i++) {
 -- 
-2.49.0
+2.47.3
 

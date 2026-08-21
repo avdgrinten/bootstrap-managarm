@@ -2,8 +2,8 @@ sources:
   - name: qemu
     subdir: 'ports'
     git: 'https://github.com/qemu/qemu.git'
-    tag: 'v9.2.3'
-    version: '9.2.3'
+    tag: 'v11.1.0'
+    version: '11.1.0'
 
   - name: virglrenderer
     subdir: 'ports'
@@ -40,7 +40,7 @@ tools:
     from_source: qemu
     tools_required:
       - host-virglrenderer
-    revision: 3
+    revision: 1
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -95,7 +95,7 @@ packages:
       - libgcrypt
       - libusb
       - curl
-    revision: 6
+    revision: 1
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'

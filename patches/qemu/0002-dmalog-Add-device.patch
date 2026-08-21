@@ -1,20 +1,20 @@
-From 6ee6f1b9e973351594f5f22884d005a5a5c20403 Mon Sep 17 00:00:00 2001
+From 0342e4c5c3da614fdb6cee2ba415b99335438e76 Mon Sep 17 00:00:00 2001
 From: Matteo Semenzato <mattew8898@gmail.com>
 Date: Sun, 6 Aug 2023 23:29:54 +0200
-Subject: [PATCH 2/6] dmalog: Add device
+Subject: [PATCH 2/5] dmalog: Add device
 
 ---
  hw/misc/Kconfig     |   4 +
- hw/misc/dmalog.c    | 345 ++++++++++++++++++++++++++++++++++++++++++++
+ hw/misc/dmalog.c    | 343 ++++++++++++++++++++++++++++++++++++++++++++
  hw/misc/meson.build |   1 +
- 3 files changed, 350 insertions(+)
+ 3 files changed, 348 insertions(+)
  create mode 100644 hw/misc/dmalog.c
 
 diff --git a/hw/misc/Kconfig b/hw/misc/Kconfig
-index 1f1baa5..cd25dea 100644
+index 1543ee6653..f0959b9ca0 100644
 --- a/hw/misc/Kconfig
 +++ b/hw/misc/Kconfig
-@@ -58,6 +58,10 @@ config ARM11SCU
+@@ -67,6 +67,10 @@ config MAX78000_TRNG
  config MOS6522
      bool
  
@@ -27,14 +27,13 @@ index 1f1baa5..cd25dea 100644
      select CUDA
 diff --git a/hw/misc/dmalog.c b/hw/misc/dmalog.c
 new file mode 100644
-index 0000000..7375391
+index 0000000000..6af41e7075
 --- /dev/null
 +++ b/hw/misc/dmalog.c
-@@ -0,0 +1,345 @@
+@@ -0,0 +1,343 @@
 +#include "qemu/osdep.h"
 +#include "qemu/units.h"
 +#include "hw/pci/pci.h"
-+#include "hw/hw.h"
 +#include "hw/pci/msi.h"
 +#include "qemu/timer.h"
 +#include "qemu/main-loop.h" /* iothread mutex */
@@ -44,8 +43,8 @@ index 0000000..7375391
 +#include "qemu/atomic.h"
 +#include "qemu/error-report.h"
 +#include "chardev/char-fe.h"
-+#include "hw/qdev-properties.h"
-+#include "hw/qdev-properties-system.h"
++#include "hw/core/qdev-properties.h"
++#include "hw/core/qdev-properties-system.h"
 +
 +#define TYPE_PCI_DMALOG_DEVICE "dmalog"
 +#define DMALOG(obj)        OBJECT_CHECK(DmalogState, obj, TYPE_PCI_DMALOG_DEVICE)
@@ -87,7 +86,7 @@ index 0000000..7375391
 +
 +    uint32_t irq_status;
 +
-+    CharBackend chr;
++    CharFrontend chr;
 +    Chardev* chrd;
 +
 +    char dma_buf[DMA_SIZE];
@@ -204,11 +203,10 @@ index 0000000..7375391
 +
 +};
 +
-+static Property dmalog_properties[] = {
++static const Property dmalog_properties[] = {
 +    DEFINE_PROP_CHR("chardev", DmalogState, chr),
 +    DEFINE_PROP_STRING("tag", DmalogState, tag),
 +    DEFINE_PROP_UINT8("pin", DmalogState, pin, 3),
-+    DEFINE_PROP_END_OF_LIST(),
 +};
 +
 +void dmalog_handle_read(void *opaque, const uint8_t *buf, int size);
@@ -342,7 +340,7 @@ index 0000000..7375391
 +                                   &dmalog->dma_mask, OBJ_PROP_FLAG_READWRITE);
 +}
 +
-+static void dmalog_class_init(ObjectClass *class, void *data)
++static void dmalog_class_init(ObjectClass *class, const void *data)
 +{
 +    DeviceClass *dc = DEVICE_CLASS(class);
 +    PCIDeviceClass *k = PCI_DEVICE_CLASS(class);
@@ -377,7 +375,7 @@ index 0000000..7375391
 +}
 +type_init(pci_dmalog_register_types)
 diff --git a/hw/misc/meson.build b/hw/misc/meson.build
-index d02d96e..3402a6b 100644
+index 23265f6035..012ad82228 100644
 --- a/hw/misc/meson.build
 +++ b/hw/misc/meson.build
 @@ -1,6 +1,7 @@
@@ -389,5 +387,5 @@ index d02d96e..3402a6b 100644
  system_ss.add(when: 'CONFIG_ISA_TESTDEV', if_true: files('pc-testdev.c'))
  system_ss.add(when: 'CONFIG_PCI_TESTDEV', if_true: files('pci-testdev.c'))
 -- 
-2.49.0
+2.47.3
 
