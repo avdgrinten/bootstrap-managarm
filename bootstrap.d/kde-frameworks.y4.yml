@@ -3519,7 +3519,7 @@ packages:
       - qtbase6
       - qtdeclarative6
       - qtsvg6
-    revision: 4
+    revision: 5
     configure:
       - args:
         - 'cmake'

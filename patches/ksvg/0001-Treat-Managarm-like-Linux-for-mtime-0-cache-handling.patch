@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iretq <me@iretq.dev>
+Date: Wed, 4 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Treat Managarm like Linux for mtime-0 cache handling
+
+Packages on Managarm are built reproducibly, so installed files have an
+mtime of 0. On non-Linux platforms ImageSetPrivate::findInCache() then
+warns "findInCache with a lastModified timestamp of 0 is deprecated" and
+refuses to use the pixmap cache. Managarm provides sysinfo(), so use the
+same boot-time comparison as on Linux.
+---
+ src/ksvg/private/imageset_p.cpp | 6 +++---
+ src/ksvg/private/imageset_p.h   | 2 +-
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/src/ksvg/private/imageset_p.cpp b/src/ksvg/private/imageset_p.cpp
+index b16ce7d..a02bb84 100644
+--- a/src/ksvg/private/imageset_p.cpp
++++ b/src/ksvg/private/imageset_p.cpp
+@@ -22,7 +22,7 @@
+ #include <KSharedConfig>
+ #include <kpluginmetadata.h>
+
+-#if defined(Q_OS_LINUX)
++#if defined(Q_OS_LINUX) || defined(Q_OS_MANAGARM)
+ #include <sys/sysinfo.h>
+ #endif
+
+@@ -125,7 +125,7 @@ ImageSetPrivate::ImageSetPrivate(const QString &_basePath, QObject *parent)
+
+     QCoreApplication::instance()->installEventFilter(this);
+
+-#if defined(Q_OS_LINUX)
++#if defined(Q_OS_LINUX) || defined(Q_OS_MANAGARM)
+     struct sysinfo x;
+     if (sysinfo(&x) == 0) {
+         bootTime = QDateTime::currentSecsSinceEpoch() - x.uptime;
+@@ -615,7 +615,7 @@ bool ImageSetPrivate::findInCache(const QString &key, QPixmap &pix, unsigned int
+         qCDebug(LOG_KSVG) << "ImageSetPrivate::findInCache: lastModified > cacheLastModifiedTime for" << key;
+         return false;
+     }
+-#if defined(Q_OS_LINUX)
++#if defined(Q_OS_LINUX) || defined(Q_OS_MANAGARM)
+     // If the timestamp is the UNIX epoch (0)  then we compare against the boot time instead.
+     // This is notably the case on ostree based systems such as Fedora Kinoite.
+     if (lastModified == 0 && bootTime > cacheLastModifiedTime) {
+diff --git a/src/ksvg/private/imageset_p.h b/src/ksvg/private/imageset_p.h
+index a8e2c1b..83b6e57 100644
+--- a/src/ksvg/private/imageset_p.h
++++ b/src/ksvg/private/imageset_p.h
+@@ -154,7 +154,7 @@ public:
+     CacheTypes cachesToDiscard;
+     QString themeVersion;
+
+-#if defined(Q_OS_LINUX)
++#if defined(Q_OS_LINUX) || defined(Q_OS_MANAGARM)
+     // Store boot time to be able to compare it to the lastModifiedTime when the timestamp
+     // of files is the UNIX epoch.
+     time_t bootTime = 0;
+--
+2.51.0
+
