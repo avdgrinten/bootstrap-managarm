@@ -567,7 +567,7 @@ packages:
       - rust-patched-libs
     pkgs_required:
       - mlibc
-    revision: 1
+    revision: 2
     configure:
       # midgard's committed lockfile is the one of host builds: the patches (including the
       # one that points the Hel crates at the managarm checkout) are injected into a copy of
@@ -606,8 +606,6 @@ packages:
       # The units start midgard in the user's systemd instance on bifrost's first connection.
       - args: ['install', '-Dm644', '-t', '@THIS_COLLECT_DIR@/usr/lib/systemd/user',
                '@THIS_SOURCE_DIR@/crates/midgard/systemd/midgard.socket', '@THIS_SOURCE_DIR@/crates/midgard/systemd/midgard.service']
-      - args: ['sh', '-c', 'echo "enable midgard.socket" > 80-midgard.preset']
-      - args: ['install', '-Dm644', '80-midgard.preset', '@THIS_COLLECT_DIR@/usr/lib/systemd/user-preset/80-midgard.preset']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: midgard-dbg
