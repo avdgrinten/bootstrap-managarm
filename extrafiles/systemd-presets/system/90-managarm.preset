@@ -1,0 +1,14 @@
+# Sorts before systemd's 90-systemd.preset, so these lines take precedence over its defaults.
+
+enable dhcpcd.service
+enable sshd.service
+enable sddm.service
+enable ModemManager.service
+enable midgard-agent.service
+
+# Enabled by 90-systemd.preset, but not used on Managarm.
+disable remote-fs.target
+disable systemd-journald-audit.socket
+disable systemd-mountfsd.socket
+disable systemd-nsresourced.socket
+disable systemd-network-generator.service
