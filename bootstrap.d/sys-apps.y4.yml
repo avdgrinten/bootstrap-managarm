@@ -1622,7 +1622,7 @@ packages:
       - util-linux-libs
       - mlibc
       - pam
-    revision: 6
+    revision: 7
     configure:
       - args:
         - 'meson'
@@ -1729,6 +1729,8 @@ packages:
       # No getty
       - args: ['rm', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/getty.target']
       - args: ['rm', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/getty@.service']
+      - args: ['rm', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/autovt@.service']
+      - args: ['rm', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/multi-user.target.wants/getty.target']
       # Install PAM files
       - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/etc/pam.d']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/systemd-user', '@THIS_COLLECT_DIR@/etc/pam.d/']
