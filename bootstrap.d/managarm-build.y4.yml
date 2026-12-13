@@ -244,7 +244,7 @@ tools:
       - binutils
     tools_required:
       - host-cmake
-    revision: 2
+    revision: 3
     configure:
       - args:
         - 'cmake'
