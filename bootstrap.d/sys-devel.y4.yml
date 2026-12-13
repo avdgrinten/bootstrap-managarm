@@ -373,7 +373,7 @@ packages:
       - mlibc
       - libstdc++
       - zlib
-    revision: 5
+    revision: 6
     configure:
       - args:
         - 'cmake'
