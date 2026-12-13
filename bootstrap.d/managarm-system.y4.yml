@@ -332,18 +332,21 @@ packages:
       - virtual: pkgconfig-for-target
         triple: "@OPTION:arch-triple@"
     pkgs_required:
-      - mlibc
-      - systemd
+      - boost
+      - bragi
+      - cli11
+      - core-files
       - fafnir
       - frigg
       - lewis
-      - libasync
       - libarch
+      - libasync
       - libdrm
+      - libgcc
       - libsmarter
-      - cli11
-      - boost
-      - bragi
+      - libstdc++
+      - mlibc
+      - systemd
       - uhda
       - !managarm::arch_dep
         arch: [x86_64]
@@ -354,7 +357,7 @@ packages:
       - !managarm::arch_dep
         arch: [x86_64]
         item: nvidia-open
-    revision: 3
+    revision: 4
     configure:
       - args: |
           sed -e 's|_BUILD_ROOT_|@BUILD_ROOT@|' -e 's|_SYSROOT_DIR_|@SYSROOT_DIR@|' @SOURCE_ROOT@/scripts/meson-clang-@OPTION:arch-triple@.cross-file \
@@ -379,6 +382,13 @@ packages:
         environ:
           'DESTDIR': '@THIS_COLLECT_DIR@'
         quiet: true
+      # Bake the installed server descriptions.
+      - args: |
+          set -e
+          for yml in @THIS_COLLECT_DIR@/usr/lib/managarm/server/*.yml; do
+            bakesvr --root @THIS_COLLECT_DIR@ --sysroot @SYSROOT_DIR@ \
+              -o "${yml%.yml}.bin" --json "${yml%.yml}.json" "$yml"
+          done
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '@THIS_COLLECT_DIR@']
       # Workaround for drivers that are not integrated into udev yet with systemd
       - args: ['mkdir', '-pv', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sysinit.target.wants/']
