@@ -1,0 +1,25 @@
+From bc2823e27962470fd6746ff9dc755911ae9ddee8 Mon Sep 17 00:00:00 2001
+From: Dennis Bonke <admin@dennisbonke.com>
+Date: Mon, 14 Dec 2026 21:20:14 +0100
+Subject: [PATCH] Add Managarm support
+
+---
+ meson.build | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/meson.build b/meson.build
+index 06b13442..3fa16ed0 100644
+--- a/meson.build
++++ b/meson.build
+@@ -169,7 +169,7 @@ if cc.has_function('posix_memalign', prefix: '#include <stdlib.h>')
+   add_project_arguments('-DHAVE_POSIX_MEMALIGN', language: 'c')
+ endif
+ 
+-if ['linux', 'cygwin', 'gnu', 'freebsd', 'gnu/kfreebsd', 'haiku', 'android'].contains(
++if ['linux', 'cygwin', 'gnu', 'freebsd', 'gnu/kfreebsd', 'haiku', 'android', 'managarm'].contains(
+   host_machine.system(),
+ )
+   add_project_arguments(
+-- 
+2.55.0
+
