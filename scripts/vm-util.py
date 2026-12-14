@@ -639,12 +639,20 @@ def do_qemu(args):
         qemu_args += ["-m", args.memory]
 
     qemu_args += ["-name", f"Managarm {args.arch}"]
+
+    # virgl needs a virtio GPU and a display with OpenGL; by default, use it with the GTK display.
+    virgl = args.virgl
+    if virgl is None:
+        virgl = True
+    if args.gfx not in ("default", "virtio"):
+        virgl = False
+
     if args.no_display:
-        qemu_args += ["-display", "none"]
+        qemu_args += ["-display", "egl-headless" if virgl else "none"]
     elif args.sdl:
-        qemu_args += ["-display", "sdl"]
+        qemu_args += ["-display", "sdl,gl=on" if virgl else "sdl"]
     else:
-        qemu_args += ["-display", "gtk,zoom-to-fit=off"]
+        qemu_args += ["-display", "gtk,zoom-to-fit=off,gl=on" if virgl else "gtk,zoom-to-fit=off"]
 
     have_kvm = False
     if not args.no_kvm:
@@ -968,9 +976,9 @@ def do_qemu(args):
         qemu_args += ["-vga", "none"]
     elif args.gfx == "default":
         if args.arch == "x86_64":
-            qemu_args += qemu_virtio_device("virtio-vga", [], args.iommu)
+            qemu_args += qemu_virtio_device("virtio-vga-gl" if virgl else "virtio-vga", [], args.iommu)
         else:
-            qemu_args += qemu_virtio_device("virtio-gpu-pci", [], args.iommu)
+            qemu_args += qemu_virtio_device("virtio-gpu-gl-pci" if virgl else "virtio-gpu-pci", [], args.iommu)
     elif args.gfx == "ramfb":
         assert args.arch in {"aarch64", "riscv64"}
         qemu_args += ["-device", "ramfb"]
@@ -979,7 +987,7 @@ def do_qemu(args):
             if args.gfx == "bga":
                 qemu_args += ["-vga", "std"]
             elif args.gfx == "virtio":
-                qemu_args += qemu_virtio_device("virtio-vga", [], args.iommu)
+                qemu_args += qemu_virtio_device("virtio-vga-gl" if virgl else "virtio-vga", [], args.iommu)
             else:  # vmware
                 qemu_args += ["-vga", args.gfx]
         else:
@@ -987,7 +995,7 @@ def do_qemu(args):
             if args.gfx == "bga":
                 qemu_args += ["-device", "bochs-display"]
             elif args.gfx == "virtio":
-                qemu_args += qemu_virtio_device("virtio-gpu-pci", [], args.iommu)
+                qemu_args += qemu_virtio_device("virtio-gpu-gl-pci" if virgl else "virtio-gpu-pci", [], args.iommu)
             else:
                 assert args.gfx == "vmware"
                 qemu_args += ["-device", "vmware-svga"]
@@ -1156,6 +1164,8 @@ qemu_parser.add_argument("--mouse", action="store_true")
 display_group = qemu_parser.add_mutually_exclusive_group()
 display_group.add_argument("--sdl", action="store_true")
 display_group.add_argument("--no-display", action="store_true")
+qemu_parser.add_argument("--virgl", action=argparse.BooleanOptionalAction,
+        help="Use virgl 3D acceleration on virtio GPUs (default on)")
 qemu_parser.add_argument("--init-launch", type=str, default="weston")
 qemu_parser.add_argument("--device-spec", type=argparse.FileType('r'))
 qemu_parser.add_argument("--pci-passthrough", type=str)
