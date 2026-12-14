@@ -332,18 +332,21 @@ packages:
       - virtual: pkgconfig-for-target
         triple: "@OPTION:arch-triple@"
     pkgs_required:
-      - mlibc
-      - systemd
+      - boost
+      - bragi
+      - cli11
+      - core-files
       - fafnir
       - frigg
       - lewis
-      - libasync
       - libarch
+      - libasync
       - libdrm
+      - libgcc
       - libsmarter
-      - cli11
-      - boost
-      - bragi
+      - libstdc++
+      - mlibc
+      - systemd
       - uhda
       - !managarm::arch_dep
         arch: [x86_64]
@@ -354,7 +357,7 @@ packages:
       - !managarm::arch_dep
         arch: [x86_64]
         item: nvidia-open
-    revision: 3
+    revision: 4
     configure:
       - args: |
           sed -e 's|_BUILD_ROOT_|@BUILD_ROOT@|' -e 's|_SYSROOT_DIR_|@SYSROOT_DIR@|' @SOURCE_ROOT@/scripts/meson-clang-@OPTION:arch-triple@.cross-file \
@@ -379,6 +382,13 @@ packages:
         environ:
           'DESTDIR': '@THIS_COLLECT_DIR@'
         quiet: true
+      # Bake the installed server descriptions.
+      - args: |
+          set -e
+          for yml in @THIS_COLLECT_DIR@/usr/lib/managarm/server/*.yml; do
+            bakesvr --root @THIS_COLLECT_DIR@ --sysroot @SYSROOT_DIR@ \
+              -o "${yml%.yml}.bin" --json "${yml%.yml}.json" "$yml"
+          done
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '@THIS_COLLECT_DIR@']
       # Workaround for drivers that are not integrated into udev yet with systemd
       - args: ['mkdir', '-pv', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sysinit.target.wants/']
@@ -440,9 +450,11 @@ packages:
     sources_required:
       - rust-patched-libs
     pkgs_required:
+      - core-files
+      - libgcc
       - mlibc
       - uacpi
-    revision: 6
+    revision: 7
     configure:
       # Managarm does not have a committed lockfile.
       # Delete any re-existing one such that cargo-inject-patches.py generates a fresh lockfile.
@@ -471,6 +483,7 @@ packages:
           # Link the server binaries statically and don't touch SIGPIPE on startup
           RUSTFLAGS: "-C relocation-model=static -Z on-broken-pipe=inherit"
       - args: |
+          set -e
           mkdir -pv @THIS_COLLECT_DIR@/usr/bin
           mkdir -pv @THIS_COLLECT_DIR@/usr/lib/managarm/server
 
@@ -478,11 +491,16 @@ packages:
           find @THIS_BUILD_DIR@/@OPTION:rust-arch@-unknown-managarm-mlibc/release/ -maxdepth 1 -type f -executable \
             -exec sh -c 'cp -pv "$1" "@THIS_COLLECT_DIR@/usr/bin/$(basename "$1")"' _ {} \;
 
-          # Run bakesvr on all server binaries
-          servers=""
-          for x in ${servers}; do
-            name=$(basename $x)
-            bakesvr -o @THIS_COLLECT_DIR@/usr/lib/managarm/server/$name.bin @THIS_SOURCE_DIR@/$x/$name.yml
+          # Install and bake the descriptions of all servers in the Cargo workspace
+          metadata=$(cargo metadata --no-deps --format-version 1 --manifest-path @THIS_SOURCE_DIR@/Cargo.toml)
+          members=$(echo "$metadata" | grep -o '"manifest_path":"[^"]*/Cargo.toml"' \
+            | sed -e 's/^"manifest_path":"//' -e 's|/Cargo.toml"$||')
+          for dir in ${members}; do
+            for yml in $(find "$dir" -maxdepth 1 -name '*.yml'); do
+              out=@THIS_COLLECT_DIR@/usr/lib/managarm/server/$(basename "${yml%.yml}")
+              cp -pv "$yml" "$out.yml"
+              bakesvr --root @THIS_COLLECT_DIR@ --sysroot @SYSROOT_DIR@ -o "$out.bin" --json "$out.json" "$out.yml"
+            done
           done
     tasks:
     - name: cargo-check
