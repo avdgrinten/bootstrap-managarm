@@ -1,4 +1,4 @@
-From 33292d44e179d609c7e3db84a7c6b13c4649e16d Mon Sep 17 00:00:00 2001
+From c40e8ad4af81755515316b05f4bac54e151bb167 Mon Sep 17 00:00:00 2001
 From: no92 <no92.mail@gmail.com>
 Date: Thu, 29 Sep 2022 17:56:37 +0200
 Subject: [PATCH] Add managarm-specific changes
@@ -9,10 +9,10 @@ Subject: [PATCH] Add managarm-specific changes
  2 files changed, 10 insertions(+), 3 deletions(-)
 
 diff --git a/include/meson.build b/include/meson.build
-index e6e3d55..1849101 100644
+index 72e1e5d5b..2c84f9619 100644
 --- a/include/meson.build
 +++ b/include/meson.build
-@@ -128,7 +128,7 @@ conf_data.set('HAVE_SYS_UTSNAME_H', cc.has_header('sys/utsname.h') ? '1' : false
+@@ -133,7 +133,7 @@ conf_data.set('HAVE_SYS_UTSNAME_H', cc.has_header('sys/utsname.h') ? '1' : false
  conf_data.set('HAVE_SYS_SYSMACROS_H', cc.has_header('sys/sysmacros.h') ? '1' : false)
  
  conf_data.set('HAVE_ARC4RANDOM_BUF', cc.has_function('arc4random_buf', dependencies: libbsd_dep) ? '1' : false)
@@ -21,7 +21,7 @@ index e6e3d55..1849101 100644
  conf_data.set('HAVE_CBRT', cc.has_function('cbrt') ? '1' : false)
  conf_data.set('HAVE_EPOLL_CREATE1', cc.has_function('epoll_create1') ? '1' : false)
  conf_data.set('HAVE_GETUID', cc.has_function('getuid') ? '1' : false)
-@@ -150,7 +150,7 @@ conf_data.set('HAVE_POSIX_FALLOCATE', cc.has_function('posix_fallocate') ? '1' :
+@@ -155,7 +155,7 @@ conf_data.set('HAVE_POSIX_FALLOCATE', cc.has_function('posix_fallocate') ? '1' :
  conf_data.set('HAVE_PORT_CREATE', cc.has_function('port_create') ? '1' : false)
  conf_data.set('HAVE_REALLOCARRAY', cc.has_function('reallocarray', dependencies: libbsd_dep) ? '1' : false)
  conf_data.set('HAVE_SETEUID', cc.has_function('seteuid') ? '1' : false)
@@ -30,26 +30,26 @@ index e6e3d55..1849101 100644
  conf_data.set('HAVE_SHMCTL64', cc.has_function('shmctl64') ? '1' : false)
  conf_data.set('HAVE_SIGACTION', cc.has_function('sigaction') ? '1' : false)
  conf_data.set('HAVE_SIGPROCMASK', cc.has_function('sigprocmask') ? '1' : false)
-@@ -196,7 +196,11 @@ conf_data.set('DBE', '1')
+@@ -204,7 +204,11 @@ conf_data.set('DBE', '1')
  conf_data.set('DPMSExtension', build_dpms ? '1' : false)
  conf_data.set('DRI3', build_dri3 ? '1' : false)
  if build_glx
--    conf_data.set_quoted('DRI_DRIVER_PATH', dri_dep.get_pkgconfig_variable('dridriverdir'))
+-    conf_data.set_quoted('DRI_DRIVER_PATH', dri_dep.get_variable(pkgconfig : 'dridriverdir'))
 +    dridriverdir = get_option('dridriverdir')
 +    if dridriverdir == ''
-+        dridriverdir = dri_dep.get_pkgconfig_variable('dridriverdir')
++        dridriverdir = dri_dep.get_variable(pkgconfig : 'dridriverdir')
 +    endif
 +    conf_data.set_quoted('DRI_DRIVER_PATH', dridriverdir)
  endif
- conf_data.set('HAS_SHM', build_mitshm ? '1' : false)
  conf_data.set('MITSHM', build_mitshm ? '1' : false)
+ conf_data.set('PANORAMIX', build_xinerama ? '1' : false)
 diff --git a/meson_options.txt b/meson_options.txt
-index 1d0de52..a168c7e 100644
+index 1acc65ead..f08f09192 100644
 --- a/meson_options.txt
 +++ b/meson_options.txt
-@@ -15,6 +15,9 @@ option('default_font_path', type: 'string')
- option('fontrootdir', type: 'string',
-         description: 'Root directory for legacy fonts. Default: from font-utils.pc or $datadir/fonts/X11')
+@@ -14,6 +14,9 @@ option('fontrootdir', type: 'string',
+ option('serverconfigdir', type: 'string',
+         description: 'Miscellaneous server configuration files path. Default: $libdir/xorg')
  
 +option('dridriverdir', type: 'string',
 +        description: 'Directory where DRI driver libraries are stored. Default: from dri.pc')
@@ -57,6 +57,3 @@ index 1d0de52..a168c7e 100644
  option('glx', type: 'boolean', value: true)
  option('xdmcp', type: 'boolean', value: true)
  option('xdm-auth-1', type: 'boolean', value: true)
--- 
-2.42.0
-
