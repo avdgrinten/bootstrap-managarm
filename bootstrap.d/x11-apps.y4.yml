@@ -11,8 +11,9 @@ packages:
     source:
       subdir: ports
       git: 'https://gitlab.freedesktop.org/mesa/demos.git'
-      tag: 'mesa-demos-9.0.0'
-      version: '9.0.0'
+      commit: '863fe08da393ad5c6376f26e0ec88fcff4fe7f91'
+      branch: 'main'
+      version: '9.0.0.14.12.2026'
     tools_required:
       - system-gcc
       - virtual: pkgconfig-for-target
@@ -32,7 +33,8 @@ packages:
       - libxkbcommon
       - mesa
       - wayland
-    revision: 6
+      - vulkan-loader
+    revision: 1
     configure:
       - args:
         - 'meson'
@@ -43,7 +45,7 @@ packages:
         - '--libdir=lib'
         - '--buildtype=debugoptimized'
         - '-Dwith-system-data-files=true'
-        - '-Dosmesa=disabled'
+        - '-Dvulkan=enabled'
         - '@THIS_SOURCE_DIR@'
         isolate_network: false
     build:
