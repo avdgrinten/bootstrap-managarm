@@ -640,10 +640,11 @@ def do_qemu(args):
 
     qemu_args += ["-name", f"Managarm {args.arch}"]
 
-    # virgl needs a virtio GPU and a display with OpenGL; by default, use it with the GTK display.
+    # virgl needs a virtio GPU and a display with OpenGL.
+    # Default to it only on Wayland, where QEMU's GTK GL init cannot fail (on X11, it needs working EGL).
     virgl = args.virgl
     if virgl is None:
-        virgl = True
+        virgl = "WAYLAND_DISPLAY" in os.environ
     if args.gfx not in ("default", "virtio"):
         virgl = False
 
@@ -1165,7 +1166,7 @@ display_group = qemu_parser.add_mutually_exclusive_group()
 display_group.add_argument("--sdl", action="store_true")
 display_group.add_argument("--no-display", action="store_true")
 qemu_parser.add_argument("--virgl", action=argparse.BooleanOptionalAction,
-        help="Use virgl 3D acceleration on virtio GPUs (default on)")
+        help="Use virgl 3D acceleration on virtio GPUs (default on under Wayland)")
 qemu_parser.add_argument("--init-launch", type=str, default="weston")
 qemu_parser.add_argument("--device-spec", type=argparse.FileType('r'))
 qemu_parser.add_argument("--pci-passthrough", type=str)
