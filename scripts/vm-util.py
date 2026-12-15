@@ -653,6 +653,11 @@ def do_qemu(args):
         print("--blob requires a virtio GPU with virgl", file=sys.stderr)
         sys.exit(1)
 
+    # Venus (Vulkan) needs blob resources.
+    if args.venus and (not virgl or args.blob is False):
+        print("--venus requires a virtio GPU with virgl and blob resources", file=sys.stderr)
+        sys.exit(1)
+
     if args.no_display:
         qemu_args += ["-display", "egl-headless" if virgl else "none"]
     elif args.sdl:
@@ -664,7 +669,6 @@ def do_qemu(args):
     if not args.no_kvm:
         # Make sure we have KVM, and are going to run the same architecture
         if os.access("/dev/kvm", os.W_OK) and os.uname().machine == args.arch:
-            qemu_args += ["-enable-kvm"]
             have_kvm = True
         else:
             print("No hardware virtualization available!", file=sys.stderr)
@@ -980,17 +984,34 @@ def do_qemu(args):
     # Add graphics output.
     gpu_extra_args = []
     if virgl and args.blob is not False:
-        # Older kernels cannot map the host GPU's memory into KVM guests ("kvm run failed Bad address").
+        # Older kernels cannot map the host GPU's memory into KVM guests ("kvm run failed Bad address", 6.13)
+        # or honor the guest PAT (6.16, see below).
         old_kvm = False
         if have_kvm and os.uname().sysname == "Linux":
             host_version = tuple(int(x) for x in re.match(r"(\d+)\.(\d+)", os.uname().release).groups())
-            old_kvm = host_version < (6, 13)
-        if args.blob is None and old_kvm:
-            print("vm-util: not enabling blob resources: KVM needs a host kernel of 6.13 or newer", file=sys.stderr)
+            old_kvm = host_version < (6, 16)
+        if args.blob is None and not args.venus and old_kvm:
+            print("vm-util: not enabling blob resources: KVM needs a host kernel of 6.16 or newer", file=sys.stderr)
         else:
             if old_kvm:
-                print("vm-util: warning: --blob with KVM needs a host kernel of 6.13 or newer", file=sys.stderr)
+                print("vm-util: warning: --blob with KVM needs a host kernel of 6.16 or newer", file=sys.stderr)
             gpu_extra_args = ["blob=true", f"hostmem={args.blob or '1G'}"]
+            if args.venus is None:
+                args.venus = True
+
+    # Venus (Vulkan) also needs a host virglrenderer that is built with Venus.
+    # QEMU's documentation also asks for guest RAM from a shared memfd.
+    if args.venus:
+        gpu_extra_args += ["venus=true"]
+        qemu_args += ["-object", f"memory-backend-memfd,id=venus-mem,size={args.memory},share=on"]
+        qemu_args += ["-machine", "memory-backend=venus-mem"]
+
+    # Prints virtqueue and 3D command counts per second to stderr.
+    if args.gpu_stats:
+        if not virgl:
+            print("--gpu-stats requires a virtio GPU with virgl", file=sys.stderr)
+            sys.exit(1)
+        gpu_extra_args += ["stats=on"]
 
     if args.gfx == "none":
         qemu_args += ["-vga", "none"]
@@ -1019,6 +1040,16 @@ def do_qemu(args):
             else:
                 assert args.gfx == "vmware"
                 qemu_args += ["-device", "vmware-svga"]
+
+    # On Intel, KVM maps guest RAM as write-back regardless of the guest's PAT unless asked
+    # to honor it. Host-visible blob memory can be uncached on the host (and written by the
+    # GPU without snooping), so the guest would read stale data through WB mappings.
+    # "auto" honors the guest PAT wherever KVM supports it (Linux 6.16 and newer).
+    if have_kvm:
+        if "blob=true" in gpu_extra_args:
+            qemu_args += ["-accel", "kvm,honor-guest-pat=auto"]
+        else:
+            qemu_args += ["-enable-kvm"]
 
     # Add HID devices.
     if not args.ps2:
@@ -1190,6 +1221,10 @@ qemu_parser.add_argument("--blob", nargs="?", const="1G", metavar="HOSTMEM",
         help="Use virtio GPU blob resources with a host-visible region of HOSTMEM (default 1G); requires virgl (default on with virgl)")
 qemu_parser.add_argument("--no-blob", dest="blob", action="store_const", const=False,
         help="Do not use virtio GPU blob resources")
+qemu_parser.add_argument("--venus", action=argparse.BooleanOptionalAction,
+        help="Use Venus (Vulkan) on the virtio GPU; implies --blob (default on with blob resources)")
+qemu_parser.add_argument("--gpu-stats", action="store_true",
+        help="Print per-second command statistics of the virgl virtio GPU")
 qemu_parser.add_argument("--init-launch", type=str, default="weston")
 qemu_parser.add_argument("--device-spec", type=argparse.FileType('r'))
 qemu_parser.add_argument("--pci-passthrough", type=str)

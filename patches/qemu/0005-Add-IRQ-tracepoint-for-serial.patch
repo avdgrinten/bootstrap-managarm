@@ -1,7 +1,7 @@
-From 84ca2aefc91a03def7976a85a0dba72c555f1337 Mon Sep 17 00:00:00 2001
+From 42964cbe3c4d6ab702e48c5dd20840bfec5e8dfc Mon Sep 17 00:00:00 2001
 From: no92 <no92.mail@gmail.com>
 Date: Tue, 6 May 2025 17:25:57 +0200
-Subject: [PATCH 6/6] Add IRQ tracepoint for serial
+Subject: [PATCH 5/5] Add IRQ tracepoint for serial
 
 ---
  hw/char/serial.c     | 2 ++
@@ -9,10 +9,10 @@ Subject: [PATCH 6/6] Add IRQ tracepoint for serial
  2 files changed, 3 insertions(+)
 
 diff --git a/hw/char/serial.c b/hw/char/serial.c
-index b50a8a1..1d43cd1 100644
+index 0729cd2ce9..535600680f 100644
 --- a/hw/char/serial.c
 +++ b/hw/char/serial.c
-@@ -138,6 +138,8 @@ static void serial_update_irq(SerialState *s)
+@@ -143,6 +143,8 @@ static void serial_update_irq(SerialState *s)
  
      s->iir = tmp_iir | (s->iir & 0xF0);
  
@@ -22,17 +22,17 @@ index b50a8a1..1d43cd1 100644
          qemu_irq_raise(s->irq);
      } else {
 diff --git a/hw/char/trace-events b/hw/char/trace-events
-index 59e1f73..7c1b239 100644
+index a3fcc77287..abe2b2dcbb 100644
 --- a/hw/char/trace-events
 +++ b/hw/char/trace-events
 @@ -8,6 +8,7 @@ parallel_ioport_write(const char *desc, uint16_t addr, uint8_t value) "write [%s
- serial_read(uint16_t addr, uint8_t value) "read addr 0x%02x val 0x%02x"
- serial_write(uint16_t addr, uint8_t value) "write addr 0x%02x val 0x%02x"
+ serial_read(uint64_t addr, uint8_t value) "[0x%02" PRIx64 "] -> 0x%02" PRIx8
+ serial_write(uint64_t addr, uint64_t value) "[0x%02" PRIx64 "] <- 0x%02" PRIx64
  serial_update_parameters(uint64_t baudrate, char parity, int data_bits, int stop_bits) "baudrate=%"PRIu64" parity='%c' data=%d stop=%d"
 +serial_update_irq(bool raise, uint8_t iir, uint8_t ier) "raise=%d iir=%02x ier=%02x"
  
  # virtio-serial-bus.c
  virtio_serial_send_control_event(unsigned int port, uint16_t event, uint16_t value) "port %u, event %u, value %u"
 -- 
-2.49.0
+2.47.3
 

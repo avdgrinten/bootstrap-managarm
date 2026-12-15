@@ -1,7 +1,7 @@
-From 394749a630570a1bb1b43afa86727b8c739fc901 Mon Sep 17 00:00:00 2001
+From 96300c4f7b922f76780a758345b43a2b89f773ce Mon Sep 17 00:00:00 2001
 From: no92 <no92.mail@gmail.com>
 Date: Wed, 24 Jan 2024 19:34:27 +0100
-Subject: [PATCH 3/6] Add managarm support
+Subject: [PATCH 3/5] Add managarm support
 
 ---
  block/file-posix.c | 11 +++++++++--
@@ -9,10 +9,10 @@ Subject: [PATCH 3/6] Add managarm support
  2 files changed, 10 insertions(+), 2 deletions(-)
 
 diff --git a/block/file-posix.c b/block/file-posix.c
-index 90fa543..bf45f08 100644
+index 3c985da94f..ba40f451ae 100644
 --- a/block/file-posix.c
 +++ b/block/file-posix.c
-@@ -110,6 +110,13 @@
+@@ -109,6 +109,13 @@
  #include <sys/diskslice.h>
  #endif
  
@@ -26,7 +26,7 @@ index 90fa543..bf45f08 100644
  /* OS X does not have O_DSYNC */
  #ifndef O_DSYNC
  #ifdef O_SYNC
-@@ -1217,7 +1224,7 @@ static int hdev_get_max_hw_transfer(int fd, struct stat *st)
+@@ -1224,7 +1231,7 @@ static int hdev_get_max_hw_transfer(int fd, struct stat *st)
  /*
   * Get a sysfs attribute value as character string.
   */
@@ -35,27 +35,27 @@ index 90fa543..bf45f08 100644
  static int get_sysfs_str_val(struct stat *st, const char *attribute,
                               char **val) {
      g_autofree char *sysfspath = NULL;
-@@ -1271,7 +1278,7 @@ static int get_sysfs_zoned_model(struct stat *st, BlockZoneModel *zoned)
+@@ -1275,7 +1282,7 @@ static int get_sysfs_zoned_model(struct stat *st, BlockZoneModel *zoned)
+ }
+ #endif /* defined(CONFIG_BLKZONED) */
+ 
+-#ifdef CONFIG_LINUX
++#if defined(CONFIG_LINUX) || defined(CONFIG_MANAGARM)
  /*
   * Get a sysfs attribute value as a long integer.
   */
--#ifdef CONFIG_LINUX
-+#if defined(CONFIG_LINUX) || defined(CONFIG_MANAGARM)
- static long get_sysfs_long_val(struct stat *st, const char *attribute)
- {
-     g_autofree char *str = NULL;
 diff --git a/meson.build b/meson.build
-index 7f6f638..e17b4cb 100644
+index 49a5baf5b5..fcbba2edee 100644
 --- a/meson.build
 +++ b/meson.build
-@@ -2487,6 +2487,7 @@ config_host_data.set('CONFIG_PIXMAN', pixman.found())
+@@ -2489,6 +2489,7 @@ config_host_data.set('CONFIG_PASST', enable_passt)
  config_host_data.set('CONFIG_SLIRP', slirp.found())
  config_host_data.set('CONFIG_SNAPPY', snappy.found())
  config_host_data.set('CONFIG_SOLARIS', host_os == 'sunos')
 +config_host_data.set('CONFIG_MANAGARM', host_os == 'managarm')
- if get_option('tcg').allowed()
+ if have_tcg
    config_host_data.set('CONFIG_TCG', 1)
    config_host_data.set('CONFIG_TCG_INTERPRETER', tcg_arch == 'tci')
 -- 
-2.49.0
+2.47.3
 

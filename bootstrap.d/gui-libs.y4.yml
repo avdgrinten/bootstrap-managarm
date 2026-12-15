@@ -325,6 +325,52 @@ packages:
       - name: libadwaita-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: libdecor
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Client-side decorations library for Wayland clients
+      description: This package provides a library that Wayland clients use to draw window decorations when the compositor does not support server-side decorations.
+      spdx: 'MIT'
+      website: 'https://gitlab.freedesktop.org/libdecor/libdecor'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['gui-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://gitlab.freedesktop.org/libdecor/libdecor.git'
+      tag: '0.2.2'
+      version: '0.2.2'
+    tools_required:
+      - system-gcc
+      - wayland-scanner
+      - virtual: pkgconfig-for-target
+        triple: "@OPTION:arch-triple@"
+    pkgs_required:
+      - mlibc
+      - cairo
+      - pango
+      - wayland
+      - wayland-protocols
+    revision: 1
+    configure:
+      - args:
+        - 'meson'
+        - 'setup'
+        - '--cross-file'
+        - '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file'
+        - '--prefix=/usr'
+        - '--libdir=lib'
+        - '--buildtype=debugoptimized'
+        - '-Ddemo=false'
+        - '-Ddbus=disabled'
+        - '-Dgtk=disabled'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+        quiet: true
+
   - name: libhandy
     architecture: '@OPTION:arch@'
     metadata:

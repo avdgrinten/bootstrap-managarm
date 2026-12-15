@@ -27,6 +27,7 @@ packages:
       - glew
       - glu
       - gtk+-3
+      - libdecor
       - libdrm
       - libx11
       - libxext
@@ -34,7 +35,7 @@ packages:
       - mesa
       - wayland
       - vulkan-loader
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'meson'
