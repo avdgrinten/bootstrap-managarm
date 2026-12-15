@@ -669,7 +669,6 @@ def do_qemu(args):
     if not args.no_kvm:
         # Make sure we have KVM, and are going to run the same architecture
         if os.access("/dev/kvm", os.W_OK) and os.uname().machine == args.arch:
-            qemu_args += ["-enable-kvm"]
             have_kvm = True
         else:
             print("No hardware virtualization available!", file=sys.stderr)
@@ -985,16 +984,17 @@ def do_qemu(args):
     # Add graphics output.
     gpu_extra_args = []
     if virgl and args.blob is not False:
-        # Older kernels cannot map the host GPU's memory into KVM guests ("kvm run failed Bad address").
+        # Older kernels cannot map the host GPU's memory into KVM guests ("kvm run failed Bad address", 6.13)
+        # or honor the guest PAT (6.16, see below).
         old_kvm = False
         if have_kvm and os.uname().sysname == "Linux":
             host_version = tuple(int(x) for x in re.match(r"(\d+)\.(\d+)", os.uname().release).groups())
-            old_kvm = host_version < (6, 13)
+            old_kvm = host_version < (6, 16)
         if args.blob is None and not args.venus and old_kvm:
-            print("vm-util: not enabling blob resources: KVM needs a host kernel of 6.13 or newer", file=sys.stderr)
+            print("vm-util: not enabling blob resources: KVM needs a host kernel of 6.16 or newer", file=sys.stderr)
         else:
             if old_kvm:
-                print("vm-util: warning: --blob with KVM needs a host kernel of 6.13 or newer", file=sys.stderr)
+                print("vm-util: warning: --blob with KVM needs a host kernel of 6.16 or newer", file=sys.stderr)
             gpu_extra_args = ["blob=true", f"hostmem={args.blob or '1G'}"]
             if args.venus is None:
                 args.venus = True
@@ -1033,6 +1033,16 @@ def do_qemu(args):
             else:
                 assert args.gfx == "vmware"
                 qemu_args += ["-device", "vmware-svga"]
+
+    # On Intel, KVM maps guest RAM as write-back regardless of the guest's PAT unless asked
+    # to honor it. Host-visible blob memory can be uncached on the host (and written by the
+    # GPU without snooping), so the guest would read stale data through WB mappings.
+    # "auto" honors the guest PAT wherever KVM supports it (Linux 6.16 and newer).
+    if have_kvm:
+        if "blob=true" in gpu_extra_args:
+            qemu_args += ["-accel", "kvm,honor-guest-pat=auto"]
+        else:
+            qemu_args += ["-enable-kvm"]
 
     # Add HID devices.
     if not args.ps2:
