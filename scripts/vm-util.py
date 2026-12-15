@@ -1006,6 +1006,13 @@ def do_qemu(args):
         qemu_args += ["-object", f"memory-backend-memfd,id=venus-mem,size={args.memory},share=on"]
         qemu_args += ["-machine", "memory-backend=venus-mem"]
 
+    # Prints virtqueue and 3D command counts per second to stderr.
+    if args.gpu_stats:
+        if not virgl:
+            print("--gpu-stats requires a virtio GPU with virgl", file=sys.stderr)
+            sys.exit(1)
+        gpu_extra_args += ["stats=on"]
+
     if args.gfx == "none":
         qemu_args += ["-vga", "none"]
     elif args.gfx == "default":
@@ -1216,6 +1223,8 @@ qemu_parser.add_argument("--no-blob", dest="blob", action="store_const", const=F
         help="Do not use virtio GPU blob resources")
 qemu_parser.add_argument("--venus", action=argparse.BooleanOptionalAction,
         help="Use Venus (Vulkan) on the virtio GPU; implies --blob (default on with blob resources)")
+qemu_parser.add_argument("--gpu-stats", action="store_true",
+        help="Print per-second command statistics of the virgl virtio GPU")
 qemu_parser.add_argument("--init-launch", type=str, default="weston")
 qemu_parser.add_argument("--device-spec", type=argparse.FileType('r'))
 qemu_parser.add_argument("--pci-passthrough", type=str)
