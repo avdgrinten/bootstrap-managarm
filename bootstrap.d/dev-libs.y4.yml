@@ -99,11 +99,11 @@ sources:
 
   - name: wayland-protocols
     subdir: 'ports'
-    url: 'https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.48/downloads/wayland-protocols-1.48.tar.xz'
-    checksum: 'blake2b:8e3b6797aa10e668b0c950e5ea4d234d0da756297bfe45f5a2fbb8f280ae81261ec0efc48a334d2c57cbe57a94cddce7a3e95b33abc88a9c67508a90120f9297'
-    extract_path: 'wayland-protocols-1.48'
+    url: 'https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.50/downloads/wayland-protocols-1.50.tar.xz'
+    checksum: 'blake2b:cf1888de52773cb54537482707adade1a2355e133b8a282479cfcecb07fcc3e30fbc96faab3a235c474d2fae67d142ba3e40ba914cbf1de5500bb1fef4a4fa62'
+    extract_path: 'wayland-protocols-1.50'
     format: 'tar.xz'
-    version: '1.48'
+    version: '1.50'
 
 tools:
   - name: host-appstream
@@ -3414,7 +3414,7 @@ packages:
         triple: "@OPTION:arch-triple@"
       - virtual: pkgconfig-for-host
         program_name: host-pkg-config
-    revision: 2
+    revision: 1
     configure:
       - args:
         - 'meson'
