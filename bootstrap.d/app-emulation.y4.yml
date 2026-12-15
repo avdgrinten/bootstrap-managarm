@@ -5,12 +5,41 @@ sources:
     tag: 'v9.2.3'
     version: '9.2.3'
 
+  - name: virglrenderer
+    subdir: 'ports'
+    git: 'https://gitlab.freedesktop.org/virgl/virglrenderer.git'
+    tag: '1.3.0'
+    version: '1.3.0'
+
 tools:
+  # QEMU only uses virglrenderer's asynchronous fence callbacks with virglrenderer >= 1.1.2.
+  - name: host-virglrenderer
+    labels: [aarch64, riscv64, not-on-xbbs]
+    architecture: noarch
+    containerless: true
+    from_source: virglrenderer
+    revision: 1
+    configure:
+      - args:
+        - 'meson'
+        - 'setup'
+        - '--prefix=@PREFIX@'
+        - '--libdir=lib'
+        - '--buildtype=release'
+        - '-Dvenus=true'
+        - '@THIS_SOURCE_DIR@'
+    compile:
+      - args: ['ninja']
+    install:
+      - args: ['ninja', 'install']
+
   - name: host-qemu
     labels: [aarch64, riscv64, not-on-xbbs]
     architecture: noarch
     containerless: true
     from_source: qemu
+    tools_required:
+      - host-virglrenderer
     revision: 3
     configure:
       - args:
@@ -24,8 +53,10 @@ tools:
         - '--enable-gtk'
         - '--enable-sdl'
         - '--enable-trace-backends=log'
+        - '--extra-ldflags=-Wl,-rpath,@BUILD_ROOT@/tools/host-virglrenderer/lib'
         environ:
           CFLAGS: '-Wno-int-conversion -Wno-discarded-qualifiers'
+          PKG_CONFIG_PATH: '@BUILD_ROOT@/tools/host-virglrenderer/lib/pkgconfig'
     compile:
       - args: ['ninja']
     install:
