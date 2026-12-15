@@ -2,6 +2,13 @@
 import:
   - !managarm
 ---
+sources:
+  - name: venus-protocol
+    subdir: 'ports'
+    git: 'https://gitlab.freedesktop.org/virgl/venus-protocol.git'
+    tag: 'v1.1.3'
+    version: '1.1.3'
+
 packages:
   - name: alsa-lib
     architecture: '@OPTION:arch@'
@@ -1915,8 +1922,13 @@ packages:
     source:
       subdir: 'ports'
       git: 'https://gitlab.freedesktop.org/mesa/mesa.git'
-      tag: 'mesa-25.2.1'
-      version: '25.2.1'
+      tag: 'mesa-26.3.2'
+      version: '26.3.2'
+      sources_required:
+        - venus-protocol
+      regenerate:
+        # Keep this in sync with Mesa's subprojects/venus-protocol.wrap.
+        - args: ['ln', '-sfn', '@SOURCE_ROOT@/ports/venus-protocol', '@THIS_SOURCE_DIR@/subprojects/venus-protocol-1.1.3']
     tools_required:
       - host-pkg-config
       - system-gcc
@@ -1943,7 +1955,7 @@ packages:
       - wayland-protocols
       - zlib
       - zstd
-    revision: 6
+    revision: 1
     configure:
       - args: ['cp', '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file', 'meson.cross-file']
       - args:
@@ -1971,8 +1983,6 @@ packages:
         # Force Mesa to build with LLVM.
         - '-Dllvm=enabled'
         - '-Dgallium-va=disabled'
-        - '-Dgallium-vdpau=disabled'
-        - '-Dshared-glapi=enabled'
         - '-Degl=enabled'
         - '-Dgbm=enabled'
         - '-Dgles1=enabled'
