@@ -1966,7 +1966,7 @@ packages:
         - '-Dglx=dri'
         - '-Dplatforms=wayland,x11'
         - '-Dgallium-drivers=llvmpipe,virgl'
-        - '-Dvulkan-drivers='
+        - '-Dvulkan-drivers=virtio'
         - '-Dglvnd=enabled'
         # Force Mesa to build with LLVM.
         - '-Dllvm=enabled'
