@@ -1,48 +1,54 @@
-From ac7c0610f26473e9fb67b158fe5a627e357d9133 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Alexander <electrodeyt@gmail.com>
-Date: Fri, 20 Oct 2023 18:57:29 +0200
-Subject: [PATCH] Add managarm support
+Date: Wed, 16 Dec 2026 11:58:52 +0100
+Subject: [PATCH 1/2] Add managarm support
 
 ---
  CMakeLists.txt              | 2 +-
- loader/vk_loader_platform.h | 4 ++--
- 2 files changed, 3 insertions(+), 3 deletions(-)
+ loader/vk_loader_platform.c | 2 +-
+ loader/vk_loader_platform.h | 3 ++-
+ 3 files changed, 4 insertions(+), 3 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 16e65a6..d76b471 100644
+index dd05589..3f820a1 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -100,7 +100,7 @@ elseif(ANDROID)
-     message(FATAL_ERROR "Android build not supported!")
- elseif(APPLE)
-     target_compile_definitions(platform_wsi INTERFACE VK_USE_PLATFORM_MACOS_MVK VK_USE_PLATFORM_METAL_EXT)
--elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|DragonFly|GNU")
-+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|DragonFly|GNU|managarm")
+@@ -136,7 +136,7 @@ elseif(APPLE)
+     if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+         target_compile_definitions(platform_wsi INTERFACE VK_USE_PLATFORM_MACOS_MVK)
+     endif()
+-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|DragonFly|GNU|CYGWIN")
++elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|DragonFly|GNU|CYGWIN|managarm")
      option(BUILD_WSI_XCB_SUPPORT "Build XCB WSI support" ON)
      option(BUILD_WSI_XLIB_SUPPORT "Build Xlib WSI support" ON)
-     option(BUILD_WSI_WAYLAND_SUPPORT "Build Wayland WSI support" ON)
+     option(BUILD_WSI_XLIB_XRANDR_SUPPORT "Build X11 Xrandr WSI support" ON)
+diff --git a/loader/vk_loader_platform.c b/loader/vk_loader_platform.c
+index 7277077..e11a845 100644
+--- a/loader/vk_loader_platform.c
++++ b/loader/vk_loader_platform.c
+@@ -50,7 +50,7 @@ bool loader_platform_is_path_absolute(const char* path) {
+ char* loader_platform_dirname(char* path) { return dirname(path); }
+ 
+ // loader_platform_executable_path finds application path + name.
+-#if defined(__linux__) || defined(__GNU__) || defined(__CYGWIN__)
++#if defined(__linux__) || defined(__GNU__) || defined(__CYGWIN__) || defined(__managarm__)
+ char* loader_platform_executable_path(const struct loader_instance* inst, bool* oom) {
+     size_t size = 1024;
+     char* buffer = loader_instance_heap_calloc(inst, size, VK_SYSTEM_ALLOCATION_SCOPE_COMMAND);
 diff --git a/loader/vk_loader_platform.h b/loader/vk_loader_platform.h
-index 3a8cafb..d633fa2 100644
+index 35794ce..3cb1e27 100644
 --- a/loader/vk_loader_platform.h
 +++ b/loader/vk_loader_platform.h
-@@ -42,7 +42,7 @@
+@@ -44,7 +44,8 @@
  
  // Set of platforms with a common set of functionality which is queried throughout the program
  #if defined(__linux__) || defined(__APPLE__) || defined(__Fuchsia__) || defined(__QNX__) || defined(__FreeBSD__) || \
--    defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__GNU__)
-+    defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__GNU__) || defined(__managarm__)
+-    defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__GNU__) || defined(__CYGWIN__)
++    defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__GNU__) || defined(__CYGWIN__) || \
++    defined(__managarm__)
  #define COMMON_UNIX_PLATFORMS 1
  #else
  #define COMMON_UNIX_PLATFORMS 0
-@@ -266,7 +266,7 @@ static inline char *loader_platform_dirname(char *path) { return dirname(path);
- 
- // loader_platform_executable_path finds application path + name.
- // Path cannot be longer than 1024, returns NULL if it is greater than that.
--#if defined(__linux__) || defined(__GNU__)
-+#if defined(__linux__) || defined(__GNU__) || defined(__managarm__)
- static inline char *loader_platform_executable_path(char *buffer, size_t size) {
-     ssize_t count = readlink("/proc/self/exe", buffer, size);
-     if (count == -1) return NULL;
 -- 
-2.42.0
+2.47.3
 
