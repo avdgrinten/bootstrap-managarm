@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Wed, 16 Dec 2026 11:58:52 +0100
+Subject: [PATCH 2/2] loader: Sort physical devices on managarm like on Linux
+
+---
+ loader/CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/loader/CMakeLists.txt b/loader/CMakeLists.txt
+index 83748f0..49ca650 100644
+--- a/loader/CMakeLists.txt
++++ b/loader/CMakeLists.txt
+@@ -106,7 +106,7 @@ list(APPEND NORMAL_LOADER_SRCS
+ 
+ if(WIN32)
+     list(APPEND NORMAL_LOADER_SRCS loader_windows.c dirent_on_windows.c)
+-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|DragonFly|GNU")
++elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|DragonFly|GNU|managarm")
+     list(APPEND NORMAL_LOADER_SRCS loader_linux.c)
+     target_compile_definitions(loader_specific_options INTERFACE LOADER_ENABLE_LINUX_SORT)
+ endif()
+-- 
+2.47.3
+

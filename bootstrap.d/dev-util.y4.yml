@@ -537,15 +537,15 @@ packages:
     source:
       subdir: 'ports'
       git: 'https://github.com/KhronosGroup/Vulkan-Headers.git'
-      tag: 'v1.3.269'
-      version: '1.3.269'
+      tag: 'v1.4.371'
+      version: '1.4.371'
     tools_required:
       - system-gcc
       - host-cmake
     pkgs_required:
       # This is only a build-time dependency.
       - mlibc
-    revision: 9
+    revision: 1
     configure:
       - args:
         - 'cmake'
