@@ -1,0 +1,61 @@
+From 809632444860b049e61786d5a9e7fc01b51f90a1 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Wed, 16 Dec 2026 21:51:24 +0100
+Subject: [PATCH 3/3] Allow the system to provide replacements for components
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ launcher/minecraft/Component.cpp | 9 +++++++++
+ launcher/minecraft/Component.h   | 2 ++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/launcher/minecraft/Component.cpp b/launcher/minecraft/Component.cpp
+index d93cc1c..c2c49c0 100644
+--- a/launcher/minecraft/Component.cpp
++++ b/launcher/minecraft/Component.cpp
+@@ -46,6 +46,7 @@
+ #include "meta/Version.h"
+ #include "minecraft/Component.h"
+ #include "minecraft/PackProfile.h"
++#include "minecraft/ProfileUtils.h"
+ 
+ #include <assert.h>
+ 
+@@ -63,6 +64,11 @@ Component::Component(PackProfile* parent, const QString& uid)
+     m_parent = parent;
+ 
+     m_uid = uid;
++
++    // Distributions may provide a replacement for a component (e.g., to use system-wide native libraries)
++    if (auto path = APPLICATION->getJarPath(FS::PathCombine("system-components", uid + ".json")); !path.isEmpty()) {
++        m_systemFile = ProfileUtils::parseJsonFile(QFileInfo(path), false);
++    }
+ }
+ 
+ Component::Component(PackProfile* parent, const QString& uid, std::shared_ptr<VersionFile> file)
+@@ -89,6 +95,9 @@ void Component::applyTo(LaunchProfile* profile)
+         return;
+     }
+     auto vfile = getVersionFile();
++    if (m_systemFile && !isCustom()) {
++        vfile = m_systemFile;
++    }
+     if (vfile) {
+         vfile->applyTo(profile, m_parent->runtimeContext());
+     } else {
+diff --git a/launcher/minecraft/Component.h b/launcher/minecraft/Component.h
+index ca43e25..a78a77a 100644
+--- a/launcher/minecraft/Component.h
++++ b/launcher/minecraft/Component.h
+@@ -146,6 +146,8 @@ class Component : public QObject, public ProblemProvider {
+     // load state
+     std::shared_ptr<Meta::Version> m_metaVersion;
+     std::shared_ptr<VersionFile> m_file;
++    /// system-provided replacement for the meta version file when launching, used unless the component is customized
++    std::shared_ptr<VersionFile> m_systemFile;
+     bool m_loaded = false;
+ 
+    private:
+-- 
+2.47.3
+

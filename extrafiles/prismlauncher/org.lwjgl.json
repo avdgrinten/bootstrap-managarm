@@ -1,0 +1,26 @@
+{
+    "formatVersion": 1,
+    "uid": "org.lwjgl",
+    "name": "LWJGL 2",
+    "version": "2.9.3",
+    "libraries": [
+        {
+            "name": "net.java.jinput:jinput:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl/jinput.jar"
+        },
+        {
+            "name": "org.lwjgl.lwjgl:lwjgl:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl/lwjgl.jar"
+        },
+        {
+            "name": "org.lwjgl.lwjgl:lwjgl_util:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl/lwjgl_util.jar"
+        }
+    ],
+    "+jvmArgs": [
+        "-Dorg.lwjgl.librarypath=/usr/share/lwjgl"
+    ]
+}

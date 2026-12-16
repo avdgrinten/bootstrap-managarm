@@ -1,0 +1,201 @@
+From 6813e402a978a67597c100f165b28801afa9809f Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Wed, 16 Dec 2026 21:51:24 +0100
+Subject: [PATCH 1/3] Add Managarm support
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ launcher/Application.cpp                       | 6 +++---
+ launcher/DesktopServices.cpp                   | 2 +-
+ launcher/DesktopServices.h                     | 2 +-
+ launcher/FileSystem.cpp                        | 4 ++--
+ launcher/StringUtils.cpp                       | 2 +-
+ launcher/SysInfo.cpp                           | 2 ++
+ launcher/java/JavaUtils.cpp                    | 8 +++++---
+ launcher/minecraft/ShortcutUtils.cpp           | 4 ++--
+ launcher/updater/prismupdater/PrismUpdater.cpp | 2 +-
+ 9 files changed, 18 insertions(+), 14 deletions(-)
+
+diff --git a/launcher/Application.cpp b/launcher/Application.cpp
+index eb41735..f5f9e26 100644
+--- a/launcher/Application.cpp
++++ b/launcher/Application.cpp
+@@ -374,7 +374,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
+ 
+     {
+         // Root path is used for updates and portable data
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+         QDir foo(FS::PathCombine(binPath, ".."));  // typically portable-root or /usr
+         m_rootPath = foo.absolutePath();
+ #elif defined(Q_OS_WIN32)
+@@ -560,7 +560,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
+         }
+         // seach root path
+         if (!foundLoggingRules) {
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+             logRulesPath = FS::PathCombine(m_rootPath, "share", BuildConfig.LAUNCHER_NAME, logRulesFile);
+ #else
+             logRulesPath = FS::PathCombine(m_rootPath, logRulesFile);
+@@ -1896,7 +1896,7 @@ void Application::detectLibraries()
+ QString Application::getJarPath(const QString& jarFile)
+ {
+     QStringList potentialPaths = {
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+         FS::PathCombine(m_rootPath, "share", BuildConfig.LAUNCHER_NAME),
+ #endif
+         FS::PathCombine(m_rootPath, "jars"), FS::PathCombine(applicationDirPath(), "jars"),
+diff --git a/launcher/DesktopServices.cpp b/launcher/DesktopServices.cpp
+index 5373e76..874f2d2 100644
+--- a/launcher/DesktopServices.cpp
++++ b/launcher/DesktopServices.cpp
+@@ -85,7 +85,7 @@ bool isSnap()
+ #endif
+ }
+ 
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+ QString desktopEnvironment()
+ {
+     return qEnvironmentVariable("XDG_CURRENT_DESKTOP");
+diff --git a/launcher/DesktopServices.h b/launcher/DesktopServices.h
+index b3dddb5..befb3a9 100644
+--- a/launcher/DesktopServices.h
++++ b/launcher/DesktopServices.h
+@@ -43,7 +43,7 @@ bool isFlatpak();
+  */
+ bool isSnap();
+ 
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+ QString desktopEnvironment();
+ #endif
+ }  // namespace DesktopServices
+diff --git a/launcher/FileSystem.cpp b/launcher/FileSystem.cpp
+index 1c4baa0..1066981 100644
+--- a/launcher/FileSystem.cpp
++++ b/launcher/FileSystem.cpp
+@@ -246,7 +246,7 @@ QString quoteArgs(const QStringList& args, const QString& wrap, const QString& e
+ 
+     return result;
+ }
+-#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+ QString quoteDesktopExecArg(QString arg)
+ {
+     // See https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html
+@@ -1167,7 +1167,7 @@ QString createShortcut(QString destination, const QString& target, const QString
+                   "</plist>";
+ 
+     return application.path();
+-#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+     if (!destination.endsWith(".desktop")) {  // in case of isFlatpak destination is already populated
+         destination += ".desktop";
+     }
+diff --git a/launcher/StringUtils.cpp b/launcher/StringUtils.cpp
+index c8f1412..096e9fe 100644
+--- a/launcher/StringUtils.cpp
++++ b/launcher/StringUtils.cpp
+@@ -170,7 +170,7 @@ bool platformUsesSIUnits()
+ {
+ #ifdef Q_OS_APPLE
+     return true;
+-#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+     return DesktopServices::desktopEnvironment() == "GNOME";
+ #else
+     return false;
+diff --git a/launcher/SysInfo.cpp b/launcher/SysInfo.cpp
+index d02b1d8..8f01406 100644
+--- a/launcher/SysInfo.cpp
++++ b/launcher/SysInfo.cpp
+@@ -68,6 +68,8 @@ QString currentSystem()
+     return "freebsd";
+ #elif defined(Q_OS_OPENBSD)
+     return "openbsd";
++#elif defined(Q_OS_MANAGARM)
++    return "managarm";
+ #else
+     return "unknown";
+ #endif
+diff --git a/launcher/java/JavaUtils.cpp b/launcher/java/JavaUtils.cpp
+index 5228a83..960b0d3 100644
+--- a/launcher/java/JavaUtils.cpp
++++ b/launcher/java/JavaUtils.cpp
+@@ -88,7 +88,7 @@ QProcessEnvironment CleanEnviroment()
+                             "JRE_HOME",  "_JAVA_OPTIONS", "JAVA_OPTIONS", "JAVA_TOOL_OPTIONS" };
+ 
+     QStringList stripped = {
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+         "LD_LIBRARY_PATH", "LD_PRELOAD",
+ #endif
+         "QT_PLUGIN_PATH", "QT_FONTPATH"
+@@ -115,7 +115,7 @@ QProcessEnvironment CleanEnviroment()
+ 
+             value = newValue;
+         }
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+         // Strip IBus
+         // IBus is a Linux IME framework. For some reason, it breaks MC?
+         if (key == "XMODIFIERS" && value.contains(IBUS)) {
+@@ -419,7 +419,7 @@ QList<QString> JavaUtils::FindJavaPaths()
+     return javas;
+ }
+ 
+-#elif defined(Q_OS_LINUX) || defined(Q_OS_OPENBSD) || defined(Q_OS_FREEBSD)
++#elif defined(Q_OS_LINUX) || defined(Q_OS_OPENBSD) || defined(Q_OS_FREEBSD) || defined(Q_OS_MANAGARM)
+ QList<QString> JavaUtils::FindJavaPaths()
+ {
+     QList<QString> javas;
+@@ -481,6 +481,8 @@ QList<QString> JavaUtils::FindJavaPaths()
+ #elif defined(Q_OS_OPENBSD) || defined(Q_OS_FREEBSD)
+     // ports install to /usr/local on OpenBSD & FreeBSD
+     scanJavaDirs("/usr/local");
++#elif defined(Q_OS_MANAGARM)
++    scanJavaDirs("/usr/lib/jvm");
+ #endif
+     auto home = qEnvironmentVariable("HOME");
+ 
+diff --git a/launcher/minecraft/ShortcutUtils.cpp b/launcher/minecraft/ShortcutUtils.cpp
+index 7d662fe..b85d4d3 100644
+--- a/launcher/minecraft/ShortcutUtils.cpp
++++ b/launcher/minecraft/ShortcutUtils.cpp
+@@ -84,7 +84,7 @@ bool createInstanceShortcut(const Shortcut& shortcut, const QString& filePath)
+         QMessageBox::critical(shortcut.parent, QObject::tr("Create Shortcut"), QObject::tr("Failed to create icon for application."));
+         return false;
+     }
+-#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#elif defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+     if (appPath.startsWith("/tmp/.mount_")) {
+         // AppImage!
+         appPath = QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPIMAGE"));
+@@ -218,7 +218,7 @@ bool createInstanceShortcutInOther(const Shortcut& shortcut)
+         return false;
+ 
+     QString defaultedDir = FS::getDesktopDir();
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+     QString extension = ".desktop";
+ #elif defined(Q_OS_WINDOWS)
+     QString extension = ".lnk";
+diff --git a/launcher/updater/prismupdater/PrismUpdater.cpp b/launcher/updater/prismupdater/PrismUpdater.cpp
+index d216de7..1b089c0 100644
+--- a/launcher/updater/prismupdater/PrismUpdater.cpp
++++ b/launcher/updater/prismupdater/PrismUpdater.cpp
+@@ -112,7 +112,7 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
+ 
+     {  // find data director
+        // Root path is used for updates and portable data
+-#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
++#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD) || defined(Q_OS_MANAGARM)
+         QDir foo(FS::PathCombine(binPath, ".."));  // typically portable-root or /usr
+         m_rootPath = foo.absolutePath();
+ #elif defined(Q_OS_WIN32)
+-- 
+2.47.3
+
