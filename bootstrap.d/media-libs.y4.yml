@@ -1955,7 +1955,7 @@ packages:
       - wayland-protocols
       - zlib
       - zstd
-    revision: 1
+    revision: 2
     configure:
       - args: ['cp', '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file', 'meson.cross-file']
       - args:
@@ -1977,8 +1977,11 @@ packages:
         #- '--buildtype=debug'
         - '-Dglx=dri'
         - '-Dplatforms=wayland,x11'
-        - '-Dgallium-drivers=llvmpipe,virgl'
-        - '-Dvulkan-drivers=virtio'
+        - '-Dgallium-drivers=llvmpipe,virgl,zink'
+        # swrast is lavapipe, Mesa's software Vulkan driver.
+        - '-Dvulkan-drivers=virtio,swrast'
+        # Lets Vulkan applications default to a GPU rather than to lavapipe.
+        - '-Dvulkan-layers=device-select'
         - '-Dglvnd=enabled'
         # Force Mesa to build with LLVM.
         - '-Dllvm=enabled'
