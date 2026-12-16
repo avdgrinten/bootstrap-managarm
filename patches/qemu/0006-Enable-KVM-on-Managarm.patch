@@ -1,0 +1,116 @@
+From c24286821f925f89c79bdbba6fa4be0344543dcb Mon Sep 17 00:00:00 2001
+From: iretq <me@iretq.dev>
+Date: Sun, 22 Nov 2026 15:20:42 +0100
+Subject: [PATCH] Enable KVM on Managarm
+
+---
+ configure                   | 2 +-
+ include/migration/vmstate.h | 4 ++--
+ meson.build                 | 8 ++++----
+ target/i386/kvm/kvm.c       | 6 ++++++
+ 4 files changed, 13 insertions(+), 7 deletions(-)
+
+diff --git a/configure b/configure
+index dc9d7bbc36..baa9431872 100755
+--- a/configure
++++ b/configure
+@@ -1677,7 +1677,7 @@ for f in $LINKS ; do
+ done
+ 
+ # use included Linux headers for KVM architectures
+-if test "$host_os" = "linux" && test -n "$linux_arch"; then
++if { test "$host_os" = "linux" || test "$host_os" = "managarm"; } && test -n "$linux_arch"; then
+   symlink "$source_path/linux-headers/asm-$linux_arch" linux-headers/asm
+ fi
+ 
+diff --git a/include/migration/vmstate.h b/include/migration/vmstate.h
+index 1b7f295417..7b61d497a7 100644
+--- a/include/migration/vmstate.h
++++ b/include/migration/vmstate.h
+@@ -1030,7 +1030,7 @@ extern const VMStateInfo vmstate_info_g_byte_array;
+ #define VMSTATE_FD_V(_f, _s, _v)                                  \
+     VMSTATE_SINGLE(_f, _s, _v, vmstate_info_fd, int32_t)
+ 
+-#ifdef CONFIG_LINUX
++#if defined(CONFIG_LINUX) || defined(CONFIG_MANAGARM)
+ 
+ #define VMSTATE_U8_V(_f, _s, _v)                                   \
+     VMSTATE_SINGLE(_f, _s, _v, vmstate_info_uint8, __u8)
+@@ -1067,7 +1067,7 @@ extern const VMStateInfo vmstate_info_g_byte_array;
+ #define VMSTATE_FD(_f, _s)                                            \
+     VMSTATE_FD_V(_f, _s, 0)
+ 
+-#ifdef CONFIG_LINUX
++#if defined(CONFIG_LINUX) || defined(CONFIG_MANAGARM)
+ 
+ #define VMSTATE_U8(_f, _s)                                         \
+     VMSTATE_U8_V(_f, _s, 0)
+diff --git a/meson.build b/meson.build
+index fcbba2edee..76a8ad2c9a 100644
+--- a/meson.build
++++ b/meson.build
+@@ -781,7 +781,7 @@ if 'objc' in all_languages
+   add_project_arguments(objc.get_supported_arguments(qemu_common_flags + warn_flags),
+                         native: false, language: 'objc')
+ endif
+-if host_os == 'linux'
++if host_os == 'linux' or host_os == 'managarm'
+   add_project_arguments('-isystem', meson.current_source_dir() / 'linux-headers',
+                         '-isystem', 'linux-headers',
+                         language: all_languages)
+@@ -871,7 +871,7 @@ endif
+ ###############################################
+ 
+ accelerators = []
+-if get_option('kvm').allowed() and host_os == 'linux'
++if get_option('kvm').allowed() and (host_os == 'linux' or host_os == 'managarm')
+   accelerators += 'CONFIG_KVM'
+ endif
+ 
+@@ -2413,7 +2413,7 @@ endif
+ config_host_data.set('HOST_' + host_arch.to_upper(), 1)
+ 
+ kvm_targets_c = '""'
+-if get_option('kvm').allowed() and host_os == 'linux'
++if get_option('kvm').allowed() and (host_os == 'linux' or host_os == 'managarm')
+   kvm_targets_c = '"' + '" ,"'.join(kvm_targets) + '"'
+ endif
+ config_host_data.set('CONFIG_KVM_TARGETS', kvm_targets_c)
+@@ -4264,7 +4264,7 @@ foreach target : target_dirs
+   link_args = emulator_link_args
+ 
+   target_inc = [include_directories('target' / config_target['TARGET_BASE_ARCH'])]
+-  if host_os == 'linux'
++  if host_os == 'linux' or host_os == 'managarm'
+     target_inc += include_directories('linux-headers', is_system: true)
+   endif
+   if target.endswith('-softmmu')
+diff --git a/target/i386/kvm/kvm.c b/target/i386/kvm/kvm.c
+index 4272b6770c..0c1b93ff91 100644
+--- a/target/i386/kvm/kvm.c
++++ b/target/i386/kvm/kvm.c
+@@ -19,7 +19,9 @@
+ #include <math.h>
+ #include <sys/ioctl.h>
+ #include <sys/utsname.h>
++#ifdef CONFIG_LINUX
+ #include <sys/syscall.h>
++#endif
+ #include <sys/resource.h>
+ 
+ #include <linux/kvm.h>
+@@ -6924,7 +6926,11 @@ void kvm_request_xsave_components(X86CPU *cpu, uint64_t mask)
+ 
+     while (mask) {
+         int bit = ctz64(mask);
++#ifdef CONFIG_LINUX
+         int rc = syscall(SYS_arch_prctl, ARCH_REQ_XCOMP_GUEST_PERM, bit);
++#else
++        int rc = -1;
++#endif
+         if (rc) {
+             /*
+              * Older kernel version (<5.17) do not support
+-- 
+2.47.3
+
