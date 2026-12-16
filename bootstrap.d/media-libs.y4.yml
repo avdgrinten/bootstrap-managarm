@@ -2176,7 +2176,7 @@ packages:
       - wayland-protocols
       # This is only required for building.
       - vulkan-headers
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
