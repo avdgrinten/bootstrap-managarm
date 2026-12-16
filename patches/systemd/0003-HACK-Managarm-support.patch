@@ -1,4 +1,4 @@
-From 51eb16f47c4d5d32b66e07a236cbafb711562b95 Mon Sep 17 00:00:00 2001
+From 51c480589e45495a1936515671aa7897f0eb6054 Mon Sep 17 00:00:00 2001
 From: Dennis Bonke <admin@dennisbonke.com>
 Date: Fri, 13 Feb 2026 18:11:00 +0100
 Subject: [PATCH 3/3] HACK: Managarm support
@@ -11,8 +11,8 @@ Signed-off-by: Dennis Bonke <admin@dennisbonke.com>
  src/basic/process-util.c           |  2 ++
  src/basic/raw-clone.c              |  7 +++++++
  src/core/exec-credential.c         |  5 +++++
- src/core/exec-invoke.c             | 24 +++++++++++++++++++++++-
- src/core/execute.c                 |  3 +++
+ src/core/exec-invoke.c             | 23 ++++++++++++++++++++++-
+ src/core/execute.c                 | 15 ++++++++++++---
  src/core/main.c                    |  3 +++
  src/core/manager.c                 |  3 +++
  src/include/override/sys/syscall.h |  4 ++++
@@ -38,7 +38,7 @@ Signed-off-by: Dennis Bonke <admin@dennisbonke.com>
  src/shared/serialize.c             |  5 +++++
  units/systemd-journald.service.in  | 22 +++++++++++-----------
  units/systemd-udevd.service.in     | 26 +++++++++++++-------------
- 33 files changed, 296 insertions(+), 31 deletions(-)
+ 33 files changed, 304 insertions(+), 34 deletions(-)
 
 diff --git a/src/basic/capability-util.c b/src/basic/capability-util.c
 index f67add1..9f54b46 100644
@@ -205,7 +205,7 @@ index 3d7f066..987d80a 100644
  
  int exec_setup_credentials(
 diff --git a/src/core/exec-invoke.c b/src/core/exec-invoke.c
-index fe836de..48f72ad 100644
+index fe836de..f36df03 100644
 --- a/src/core/exec-invoke.c
 +++ b/src/core/exec-invoke.c
 @@ -1070,11 +1070,14 @@ static int enforce_user(
@@ -240,24 +240,23 @@ index fe836de..48f72ad 100644
  
          if (context->coredump_filter_set) {
                  r = set_coredump_filter(context->coredump_filter);
-@@ -5583,6 +5589,8 @@ int exec_invoke(
-                 }
-         }
- 
-+// HACK: Managarm doesn't implement cgroups at all, so skip all of this
-+#ifndef __managarm__
-         if (params->cgroup_path) {
-                 /* If delegation is enabled we'll pass ownership of the cgroup to the user of the new process. On cgroup v1
-                  * this is only about systemd's own hierarchy, i.e. not the controller hierarchies, simply because that's not
-@@ -5647,6 +5655,7 @@ int exec_invoke(
+@@ -5612,6 +5618,7 @@ int exec_invoke(
                          }
                  }
-         }
+ 
++#ifndef __managarm__
+                 if (is_pressure_supported() > 0) {
+                         if (cgroup_context_want_memory_pressure(cgroup_context)) {
+                                 r = cg_get_path(params->cgroup_path, "memory.pressure", &memory_pressure_path);
+@@ -5646,6 +5653,7 @@ int exec_invoke(
+                                 }
+                         }
+                 }
 +#endif
+         }
  
          needs_mount_namespace = exec_needs_mount_namespace(context, params, runtime);
- 
-@@ -5755,6 +5764,8 @@ int exec_invoke(
+@@ -5755,6 +5763,8 @@ int exec_invoke(
  #endif
          }
  
@@ -266,7 +265,7 @@ index fe836de..48f72ad 100644
          if (needs_sandboxing) {
                  int which_failed;
  
-@@ -5767,6 +5778,7 @@ int exec_invoke(
+@@ -5767,6 +5777,7 @@ int exec_invoke(
                          return log_error_errno(r, "Failed to adjust resource limit RLIMIT_%s: %m", rlimit_to_string(which_failed));
                  }
          }
@@ -274,7 +273,7 @@ index fe836de..48f72ad 100644
  
          if (needs_setuid && context->pam_name && username) {
                  /* Let's call into PAM after we set up our own idea of resource limits so that pam_limits
-@@ -5783,11 +5795,16 @@ int exec_invoke(
+@@ -5783,11 +5794,16 @@ int exec_invoke(
                  /* PAM modules might have set some ambient caps. Query them here and merge them into
                   * the caps we want to set in the end, so that we don't end up unsetting them. */
                  uint64_t ambient_after_pam;
@@ -291,7 +290,7 @@ index fe836de..48f72ad 100644
  
                  capability_ambient_set |= ambient_after_pam;
  
-@@ -6099,6 +6116,8 @@ int exec_invoke(
+@@ -6099,6 +6115,8 @@ int exec_invoke(
                  }
  #endif
  
@@ -300,7 +299,7 @@ index fe836de..48f72ad 100644
                  if (!cap_test_all(bset)) {
                          r = capability_bounding_set_drop(bset, /* right_now= */ false);
                          if (r < 0) {
-@@ -6125,6 +6144,7 @@ int exec_invoke(
+@@ -6125,6 +6143,7 @@ int exec_invoke(
                                  return log_error_errno(r, "Failed to apply ambient capabilities (before UID change): %m");
                          }
                  }
@@ -308,7 +307,7 @@ index fe836de..48f72ad 100644
          }
  
          /* chroot to root directory first, before we lose the ability to chroot */
-@@ -6218,6 +6238,8 @@ int exec_invoke(
+@@ -6218,6 +6237,8 @@ int exec_invoke(
                  }
  #endif
  
@@ -317,7 +316,7 @@ index fe836de..48f72ad 100644
                  /* PR_GET_SECUREBITS is not privileged, while PR_SET_SECUREBITS is. So to suppress potential
                   * EPERMs we'll try not to call PR_SET_SECUREBITS unless necessary. Setting securebits
                   * requires CAP_SETPCAP. */
-@@ -6384,7 +6406,7 @@ int exec_invoke(
+@@ -6384,7 +6405,7 @@ int exec_invoke(
                          }
                  }
  #endif
@@ -327,10 +326,34 @@ index fe836de..48f72ad 100644
  
          if (!strv_isempty(context->unset_environment)) {
 diff --git a/src/core/execute.c b/src/core/execute.c
-index a5cb664..72a0145 100644
+index a5cb664..0dc1155 100644
 --- a/src/core/execute.c
 +++ b/src/core/execute.c
-@@ -572,11 +572,14 @@ int exec_spawn(
+@@ -510,14 +510,20 @@ int exec_spawn(
+          * of cgroupv2 as the main service process might already have enabled controllers by writing to
+          * cgroup.subtree_control. */
+ 
++        bool spawn_into_subgroup = exec_params_needs_control_subcgroup(params);
++#ifdef __managarm__
++        /* Keep the fallback attach from moving the executor back out of its delegated subgroup. */
++        if (params->cgroup_path && FLAGS_SET(params->flags, EXEC_CGROUP_DELEGATE) &&
++            cgroup_context->delegate_subgroup && !exec_needs_cgroup_namespace(context))
++                spawn_into_subgroup = true;
++#endif
+         const char *cgtarget;
+-        if (exec_params_needs_control_subcgroup(params)) {
++        if (spawn_into_subgroup) {
+                 r = exec_params_get_cgroup_path(params, cgroup_context, params->cgroup_path, &subcgroup_path);
+                 if (r < 0)
+                         return log_unit_error_errno(unit, r, "Failed to acquire subcgroup path: %m");
+                 if (r > 0) {
+-                        /* If there's a subcgroup, then let's create it here now (the main cgroup was already
+-                         * realized by the unit logic) */
++                        /* The main cgroup was already realized by the unit logic. */
+ 
+                         r = cg_create(subcgroup_path);
+                         if (r < 0)
+@@ -572,11 +578,14 @@ int exec_spawn(
          _cleanup_(pidref_done) PidRef pidref = PIDREF_NULL;
          dual_timestamp start_timestamp;
  
