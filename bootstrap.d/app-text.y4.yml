@@ -1,4 +1,44 @@
 packages:
+  - name: cmark
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: CommonMark parsing and rendering library and program in C
+      description: This package provides the reference implementation of CommonMark, a rationalized version of Markdown syntax.
+      spdx: 'BSD-2-Clause'
+      website: 'https://github.com/commonmark/cmark'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['app-text']
+    source:
+      subdir: ports
+      git: 'https://github.com/commonmark/cmark.git'
+      tag: '0.31.2'
+      version: '0.31.2'
+    tools_required:
+      - system-gcc
+      - host-cmake
+    pkgs_required:
+      - mlibc
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DBUILD_SHARED_LIBS=ON'
+        - '-DBUILD_TESTING=OFF'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: cmark-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: hunspell
     architecture: '@OPTION:arch@'
     metadata:
