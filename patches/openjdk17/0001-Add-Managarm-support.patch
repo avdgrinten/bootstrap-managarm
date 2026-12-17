@@ -12,7 +12,7 @@ Signed-off-by: Dennis Bonke <admin@dennisbonke.com>
  make/modules/jdk.jdwp.agent/Lib.gmk           |  2 +-
  src/hotspot/os/linux/gc/z/zSyscall_linux.cpp  | 18 ++++++++++++++++++
  src/hotspot/os/linux/os_linux.cpp             | 14 ++++++++++++++
- src/hotspot/os/linux/waitBarrier_linux.cpp    | 19 +++++++++++++++++++
+ src/hotspot/os/linux/waitBarrier_linux.cpp    | 10 ++++++++++
  src/hotspot/os/posix/vmError_posix.cpp        |  5 ++++-
  .../linux_x86/gc/z/zSyscall_linux_x86.hpp     |  2 ++
  src/java.base/share/native/libjli/jli_util.h  |  3 +++
@@ -36,7 +36,7 @@ Signed-off-by: Dennis Bonke <admin@dennisbonke.com>
  .../unix/native/common/awt/fontpath.c         |  6 +++---
  .../linux/native/libsaproc/ps_proc.c          |  2 +-
  .../libmanagement_ext/OperatingSystemImpl.c   |  2 +-
- 30 files changed, 112 insertions(+), 25 deletions(-)
+ 30 files changed, 103 insertions(+), 25 deletions(-)
 
 diff --git a/make/autoconf/platform.m4 b/make/autoconf/platform.m4
 index eb6626626..b4bc21fbd 100644
@@ -182,15 +182,13 @@ diff --git a/src/hotspot/os/linux/waitBarrier_linux.cpp b/src/hotspot/os/linux/w
 index 491f9e6b8..c42b53dda 100644
 --- a/src/hotspot/os/linux/waitBarrier_linux.cpp
 +++ b/src/hotspot/os/linux/waitBarrier_linux.cpp
-@@ -26,7 +26,15 @@
+@@ -26,7 +26,13 @@
  #include "runtime/orderAccess.hpp"
  #include "runtime/os.hpp"
  #include "waitBarrier_linux.hpp"
 +
 +#ifdef __managarm__
-+#include <hel.h>
-+#include <hel-syscalls.h>
-+#include <stdio.h>
++#include <mlibc/wrappers.h>
 +#else
  #include <sys/syscall.h>
 +#endif
@@ -198,19 +196,12 @@ index 491f9e6b8..c42b53dda 100644
  #include <linux/futex.h>
  
  #define check_with_errno(check_type, cond, msg)                             \
-@@ -39,7 +47,18 @@
+@@ -39,7 +45,11 @@
  #define guarantee_with_errno(cond, msg) check_with_errno(guarantee, cond, msg)
  
  static int futex(volatile int *addr, int futex_op, int op_arg) {
 +#ifdef __managarm__
-+  if (futex_op == FUTEX_WAKE_PRIVATE) {
-+    return helFutexWake((int *)addr, INT_MAX) ? -1 : 0;
-+  } else if (futex_op == FUTEX_WAIT_PRIVATE) {
-+    return helFutexWait((int *)addr, op_arg, -1) ? -1 : 0;
-+  } else {
-+    fprintf(stderr, "unhandled futex op %d\n", futex_op);
-+    __builtin_trap();
-+  }
++  return mlibc_futex((int *)addr, futex_op, op_arg, nullptr);
 +#else
    return syscall(SYS_futex, addr, futex_op, op_arg, NULL, NULL, 0);
 +#endif
