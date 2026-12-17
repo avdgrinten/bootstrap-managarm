@@ -219,6 +219,40 @@ packages:
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
 
+  - name: tomlplusplus
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Header-only TOML config file parser and serializer for C++17
+      description: This package contains toml++, a header-only TOML config file parser and serializer for C++17 and later.
+      website: 'https://marzer.github.io/tomlplusplus/'
+      spdx: 'MIT'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['dev-cpp']
+    source:
+      subdir: ports
+      git: 'https://github.com/marzer/tomlplusplus.git'
+      tag: 'v3.5.1'
+      version: '3.5.1'
+    tools_required:
+      - host-cmake
+      - system-gcc
+    pkgs_required:
+      - mlibc
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+
   - name: yaml-cpp
     architecture: '@OPTION:arch@'
     metadata:

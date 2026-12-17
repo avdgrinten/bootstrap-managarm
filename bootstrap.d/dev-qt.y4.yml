@@ -509,6 +509,47 @@ packages:
       - name: qtmultimedia6-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: qtnetworkauth6
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: The Qt6 network authorization library
+      description: This package provides the Qt6 Network Authorization module, which implements OAuth-based authorization flows.
+      spdx: 'GPL-2.0-only GPL-3.0-only LGPL-3.0-only GFDL-1.3-only'
+      website: 'https://code.qt.io/cgit/qt/qtnetworkauth.git/'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['dev-qt']
+    source:
+      subdir: 'ports'
+      git: 'https://code.qt.io/qt/qtnetworkauth.git'
+      tag: 'v6.11.0'
+      version: '6.11.0'
+    tools_required:
+      - system-gcc
+      - host-cmake
+      - host-qt6
+    pkgs_required:
+      - mlibc
+      - qtbase6
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DQT_HOST_PATH=@BUILD_ROOT@/tools/host-qt6'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: qtnetworkauth6-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: qtpositioning6
     architecture: '@OPTION:arch@'
     metadata:

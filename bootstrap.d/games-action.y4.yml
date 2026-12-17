@@ -1,0 +1,68 @@
+packages:
+  - name: prismlauncher
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Custom launcher for Minecraft that focuses on predictability, long term stability and simplicity
+      description: This package provides Prism Launcher, a Minecraft launcher that manages multiple instances, each with its own mods, worlds and settings.
+      spdx: 'GPL-3.0-only'
+      website: 'https://prismlauncher.org/'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['games-action']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/PrismLauncher/PrismLauncher.git'
+      tag: '12.0.0'
+      version: '12.0.0'
+      regenerate:
+        - args: ['git', 'submodule', 'update', '--init', 'libraries/libnbtplusplus']
+          isolate_network: false
+    tools_required:
+      - system-gcc
+      - host-cmake
+      - host-ecm
+      - host-openjdk
+      - host-pkg-config
+      - host-qt6
+      - virtual: pkgconfig-for-target
+        triple: "@OPTION:arch-triple@"
+    pkgs_required:
+      - mlibc
+      - cmark
+      - libarchive
+      - lwjgl2
+      - openjdk17
+      - qrencode
+      - qtbase6
+      - qtnetworkauth6
+      - qtsvg6
+      - tomlplusplus
+      - xrandr
+      - zlib
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
+        - '-DQT_HOST_PATH=@BUILD_ROOT@/tools/host-qt6'
+        - '-DJAVA_HOME=@BUILD_ROOT@/tools/host-openjdk'
+        - '-DBUILD_TESTING=OFF'
+        - '-DLauncher_BUILD_PLATFORM=Managarm'
+        - '@THIS_SOURCE_DIR@'
+        environ:
+          PKG_CONFIG: '@OPTION:arch-triple@-pkg-config'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      # Make Prism use the system-wide LWJGL 2 instead of Mojang's Linux binaries.
+      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/share/PrismLauncher/system-components']
+      - args: ['cp', '@SOURCE_ROOT@/extrafiles/prismlauncher/org.lwjgl.json', '@THIS_COLLECT_DIR@/usr/share/PrismLauncher/system-components/']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: prismlauncher-dbg
+        include: ['/usr/lib/debug/**']

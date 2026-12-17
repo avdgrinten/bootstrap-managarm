@@ -1,0 +1,86 @@
+From 5331a0f8b5e7f7a04f1d06900cae4645bb95078f Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Wed, 16 Dec 2026 21:51:24 +0100
+Subject: [PATCH 2/3] Support absolute paths for local libraries
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ launcher/minecraft/Library.cpp             | 7 +++++--
+ launcher/minecraft/Library.h               | 4 ++++
+ launcher/minecraft/OneSixVersionFormat.cpp | 4 ++++
+ 3 files changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/launcher/minecraft/Library.cpp b/launcher/minecraft/Library.cpp
+index 1964c27..3053572 100644
+--- a/launcher/minecraft/Library.cpp
++++ b/launcher/minecraft/Library.cpp
+@@ -66,6 +66,9 @@ void Library::getApplicableFiles(const RuntimeContext& runtimeContext,
+     bool local = isLocal();
+     // Lambda function to get the absolute file path
+     auto actualPath = [this, local, overridePath](QString relPath) {
++        if (local && !m_path.isEmpty()) {
++            return QFileInfo(m_path).absoluteFilePath();
++        }
+         relPath = FS::RemoveInvalidPathChars(relPath);
+         QFileInfo out(FS::PathCombine(storagePrefix(), relPath));
+         if (local && !overridePath.isEmpty()) {
+@@ -115,10 +118,10 @@ QList<Net::Request::Ptr> Library::getDownloads(const RuntimeContext& runtimeCont
+     bool local = isLocal();
+ 
+     // Lambda function to check if a local file exists
+-    auto check_local_file = [overridePath, &failedLocalFiles](QString storage) {
++    auto check_local_file = [this, overridePath, &failedLocalFiles](QString storage) {
+         QFileInfo fileinfo(storage);
+         QString fileName = fileinfo.fileName();
+-        auto fullPath = FS::PathCombine(overridePath, fileName);
++        auto fullPath = m_path.isEmpty() ? FS::PathCombine(overridePath, fileName) : m_path;
+         QFileInfo localFileInfo(fullPath);
+         if (!localFileInfo.exists()) {
+             failedLocalFiles.append(localFileInfo.filePath());
+diff --git a/launcher/minecraft/Library.h b/launcher/minecraft/Library.h
+index 29e20a9..ff62992 100644
+--- a/launcher/minecraft/Library.h
++++ b/launcher/minecraft/Library.h
+@@ -76,6 +76,7 @@ class Library {
+         newlib->m_storagePrefix = base->m_storagePrefix;
+         newlib->m_mojangDownloads = base->m_mojangDownloads;
+         newlib->m_filename = base->m_filename;
++        newlib->m_path = base->m_path;
+         return newlib;
+     }
+ 
+@@ -176,6 +177,9 @@ class Library {
+     /// Prism Launcher extension - filename override
+     QString m_filename;
+ 
++    /// Managarm extension - absolute path of a local library
++    QString m_path;
++
+     /// DEPRECATED Prism Launcher extension - display name
+     QString m_displayname;
+ 
+diff --git a/launcher/minecraft/OneSixVersionFormat.cpp b/launcher/minecraft/OneSixVersionFormat.cpp
+index bb20a10..e83d122 100644
+--- a/launcher/minecraft/OneSixVersionFormat.cpp
++++ b/launcher/minecraft/OneSixVersionFormat.cpp
+@@ -60,6 +60,7 @@ Result<LibraryPtr> OneSixVersionFormat::libraryFromJson(ProblemContainer& proble
+     TRY_INTO(out->m_absoluteURL, optionalString(libObj, "MMC-absoluteUrl"))
+     TRY_INTO(out->m_filename, optionalString(libObj, "MMC-filename"))
+     TRY_INTO(out->m_displayname, optionalString(libObj, "MMC-displayname"))
++    TRY_INTO(out->m_path, optionalString(libObj, "MMC-path"))
+     return out;
+ }
+ 
+@@ -78,6 +79,9 @@ QJsonObject OneSixVersionFormat::libraryToJson(Library* library)
+     if (!library->m_displayname.isEmpty()) {
+         libRoot.insert("MMC-displayname", library->m_displayname);
+     }
++    if (!library->m_path.isEmpty()) {
++        libRoot.insert("MMC-path", library->m_path);
++    }
+     return libRoot;
+ }
+ 
+-- 
+2.47.3
+
