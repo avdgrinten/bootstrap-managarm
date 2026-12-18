@@ -1,0 +1,26 @@
+From 41d6fc17db9404dbef986b62330e378afe4aba35 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Fri, 18 Dec 2026 11:14:23 +0100
+Subject: [PATCH 3/6] stb: Include string.h for memcpy() in stb_dxt
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ modules/lwjgl/stb/src/main/c/stb_dxt.h | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/modules/lwjgl/stb/src/main/c/stb_dxt.h b/modules/lwjgl/stb/src/main/c/stb_dxt.h
+index 6150a87..28a009d 100644
+--- a/modules/lwjgl/stb/src/main/c/stb_dxt.h
++++ b/modules/lwjgl/stb/src/main/c/stb_dxt.h
+@@ -68,6 +68,8 @@ STBDDEF void stb_compress_bc5_block(unsigned char *dest, const unsigned char *sr
+ 
+ #ifdef STB_DXT_IMPLEMENTATION
+ 
++#include <string.h>
++
+ // configuration options for DXT encoder. set them in the project/makefile or just define
+ // them at the top.
+ 
+-- 
+2.47.3
+
