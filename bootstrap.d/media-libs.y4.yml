@@ -2088,6 +2088,7 @@ packages:
       - mlibc
       - alsa-lib
       - libstdc++
+      - pipewire
     revision: 1
     configure:
       - args:
@@ -2099,7 +2100,7 @@ packages:
         - '-DCMAKE_INSTALL_LIBDIR=lib'
         - '-DALSOFT_REQUIRE_ALSA=ON'
         - '-DALSOFT_BACKEND_OSS=OFF'
-        - '-DALSOFT_BACKEND_PIPEWIRE=OFF'
+        - '-DALSOFT_REQUIRE_PIPEWIRE=ON'
         - '-DALSOFT_BACKEND_PULSEAUDIO=OFF'
         - '-DALSOFT_BACKEND_JACK=OFF'
         - '-DALSOFT_BACKEND_SNDIO=OFF'
