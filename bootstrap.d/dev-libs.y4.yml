@@ -45,8 +45,8 @@ sources:
   - name: libffi
     subdir: 'ports'
     git: 'https://github.com/libffi/libffi.git'
-    tag: 'v3.5.2'
-    version: '3.5.2'
+    tag: 'v3.8.3'
+    version: '3.8.3'
     tools_required:
       - host-autoconf-v2.71
       - host-automake-v1.11
@@ -1344,12 +1344,14 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 6
+    revision: 1
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
         - '--host=@OPTION:arch-triple@'
         - '--prefix=/usr'
+        # libffi 3.8 defaults to lib64 for 64-bit targets.
+        - '--libdir=/usr/lib'
         - '--with-sysroot=@SYSROOT_DIR@' # Set libtool's lt_sysroot.
     build:
       - args: ['make', '-j@PARALLELISM@']
