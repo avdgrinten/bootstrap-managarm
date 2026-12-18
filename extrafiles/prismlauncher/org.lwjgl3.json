@@ -2,7 +2,7 @@
     "formatVersion": 1,
     "uid": "org.lwjgl3",
     "name": "LWJGL 3",
-    "version": "3.3.3",
+    "version": "3.4.3",
     "libraries": [
         {
             "name": "org.lwjgl:lwjgl:system",
@@ -45,6 +45,21 @@
             "MMC-path": "/usr/share/lwjgl3/lwjgl-opengles.jar"
         },
         {
+            "name": "org.lwjgl:lwjgl-sdl:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-sdl.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-shaderc:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-shaderc.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-spvc:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-spvc.jar"
+        },
+        {
             "name": "org.lwjgl:lwjgl-stb:system",
             "MMC-hint": "local",
             "MMC-path": "/usr/share/lwjgl3/lwjgl-stb.jar"
@@ -55,6 +70,11 @@
             "MMC-path": "/usr/share/lwjgl3/lwjgl-tinyfd.jar"
         },
         {
+            "name": "org.lwjgl:lwjgl-vma:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-vma.jar"
+        },
+        {
             "name": "org.lwjgl:lwjgl-vulkan:system",
             "MMC-hint": "local",
             "MMC-path": "/usr/share/lwjgl3/lwjgl-vulkan.jar"
@@ -62,8 +82,13 @@
     ],
     "+jvmArgs": [
         "-Dorg.lwjgl.librarypath=/usr/share/lwjgl3",
+        "-Dorg.lwjgl.freetype.libname=libfreetype.so.6",
         "-Dorg.lwjgl.glfw.libname=libglfw.so.3",
         "-Dorg.lwjgl.openal.libname=libopenal.so.1",
-        "-Dorg.lwjgl.system.allocator=system"
+        "-Dorg.lwjgl.sdl.libname=libSDL3.so.0",
+        "-Dorg.lwjgl.shaderc.libname=libshaderc_shared.so.1",
+        "-Dorg.lwjgl.spvc.libname=/usr/lib/libspirv-cross-c-shared.so.0",
+        "-Dorg.lwjgl.system.allocator=system",
+        "-Djna.boot.library.path=/usr/lib/jna"
     ]
 }

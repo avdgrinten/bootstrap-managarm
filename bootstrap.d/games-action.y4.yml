@@ -28,6 +28,8 @@ packages:
     pkgs_required:
       - mlibc
       - cmark
+      # Minecraft brings its own JNA jar but needs the native library.
+      - jna
       - libarchive
       - lwjgl2
       - lwjgl3
