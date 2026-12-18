@@ -162,7 +162,7 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 6
+    revision: 7
     configure:
       # Huge hack: coreutils does not compile the build-machine binary make-prime-list
       # using the build-machine compiler. Hence, build and invoke the binary manually here.
@@ -180,7 +180,7 @@ packages:
         - '--enable-no-install-program=kill,uptime'
         - '--enable-cross-guesses=risky'
         - '--with-included-regex'
-        - 'CFLAGS=-Wno-error'
+        - 'CFLAGS=-O2 -g -Wno-error'
     build:
       - args: ['make', '-j@PARALLELISM@']
       - args: ['make', 'install']

@@ -24,12 +24,13 @@ packages:
       - libxkbcommon
       - wayland
       - wayland-protocols
-    revision: 5
+    revision: 6
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
     build:
       - args: ['make']
         environ:
+          CFLAGS: '-O2 -g -Wall -Wextra -Wno-unused-parameter -Wno-parentheses -Wno-format-overflow'
           PKG_CONFIG_SYSROOT_DIR: '@BUILD_ROOT@/system-root'
           PKG_CONFIG_LIBDIR: '@BUILD_ROOT@/system-root/usr/lib/pkgconfig:@BUILD_ROOT@/system-root/usr/share/pkgconfig'
           PREFIX: '/usr'
