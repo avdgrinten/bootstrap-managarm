@@ -2003,6 +2003,67 @@ packages:
       - name: mesa-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: openal-soft
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Software implementation of the OpenAL 3D audio API
+      description: OpenAL Soft is a software implementation of the OpenAL 3D audio API.
+      spdx: 'LGPL-2.0-or-later'
+      website: 'https://openal-soft.org/'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['media-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/kcat/openal-soft.git'
+      tag: '1.25.2'
+      version: '1.25.2'
+    tools_required:
+      - system-gcc
+      - host-cmake
+      - host-pkg-config
+      - virtual: pkgconfig-for-target
+        triple: "@OPTION:arch-triple@"
+    pkgs_required:
+      - mlibc
+      - alsa-lib
+      - libstdc++
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_INSTALL_LIBDIR=lib'
+        - '-DALSOFT_REQUIRE_ALSA=ON'
+        - '-DALSOFT_BACKEND_OSS=OFF'
+        - '-DALSOFT_BACKEND_PIPEWIRE=OFF'
+        - '-DALSOFT_BACKEND_PULSEAUDIO=OFF'
+        - '-DALSOFT_BACKEND_JACK=OFF'
+        - '-DALSOFT_BACKEND_SNDIO=OFF'
+        - '-DALSOFT_BACKEND_PORTAUDIO=OFF'
+        - '-DALSOFT_BACKEND_SDL2=OFF'
+        - '-DALSOFT_BACKEND_SDL3=OFF'
+        - '-DALSOFT_NO_CONFIG_UTIL=ON'
+        - '-DALSOFT_EXAMPLES=ON'
+        - '-DALSOFT_INSTALL_EXAMPLES=ON'
+        - '-DALSOFT_TESTS=OFF'
+        - '@THIS_SOURCE_DIR@'
+        environ:
+          PKG_CONFIG: '@OPTION:arch-triple@-pkg-config'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/etc/openal']
+      - args: ['cp', '@SOURCE_ROOT@/extrafiles/openal-soft/alsoft.conf', '@THIS_COLLECT_DIR@/etc/openal/']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: openal-soft-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: opencolorio
     architecture: '@OPTION:arch@'
     metadata:
