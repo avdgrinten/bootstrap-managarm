@@ -433,6 +433,67 @@ packages:
       - name: glew-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: glfw
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Portable OpenGL FrameWork
+      description: GLFW is a library for creating windows with OpenGL and Vulkan contexts and for receiving input and events.
+      spdx: 'Zlib'
+      website: 'https://www.glfw.org/'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['media-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/glfw/glfw.git'
+      tag: '3.4'
+      version: '3.4'
+    tools_required:
+      - system-gcc
+      - host-cmake
+      - host-pkg-config
+      - wayland-scanner
+      - virtual: pkgconfig-for-target
+        triple: "@OPTION:arch-triple@"
+    pkgs_required:
+      - mlibc
+      - libx11
+      - libxcursor
+      - libxext
+      - libxi
+      - libxinerama
+      - libxkbcommon
+      - libxrandr
+      - mesa
+      - wayland
+      - wayland-protocols
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_INSTALL_LIBDIR=lib'
+        - '-DBUILD_SHARED_LIBS=ON'
+        - '-DGLFW_BUILD_WAYLAND=ON'
+        - '-DGLFW_BUILD_X11=ON'
+        - '-DGLFW_BUILD_EXAMPLES=OFF'
+        - '-DGLFW_BUILD_TESTS=OFF'
+        - '-DGLFW_BUILD_DOCS=OFF'
+        - '@THIS_SOURCE_DIR@'
+        environ:
+          PKG_CONFIG: '@OPTION:arch-triple@-pkg-config'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: glfw-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: glu
     labels: [aarch64, riscv64]
     architecture: '@OPTION:arch@'
