@@ -44,6 +44,7 @@ packages:
     pkgs_required:
       - mlibc
       - libxcursor
+      - openal-soft
       - openjdk17
       - xrandr
     revision: 4
@@ -59,6 +60,8 @@ packages:
           cp -r libs/*.jar @THIS_COLLECT_DIR@/usr/share/lwjgl
       - args: |
           cp -r libs/managarm/* @THIS_COLLECT_DIR@/usr/share/lwjgl
+      # LWJGL 2 looks for libopenal64.so next to its own native libraries first.
+      - args: ['ln', '-sf', '/usr/lib/libopenal.so.1', '@THIS_COLLECT_DIR@/usr/share/lwjgl/libopenal64.so']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: lwjgl2-dbg
