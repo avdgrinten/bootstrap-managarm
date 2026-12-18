@@ -1,0 +1,529 @@
+From 8af31b4a25c8a86bbcb4bca0f698d0a360cfed62 Mon Sep 17 00:00:00 2001
+From: Qwinci <32550582+Qwinci@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 11:15:48 +0100
+Subject: [PATCH] Add Managarm support
+
+Co-authored-by: Dennis Bonke <dennis@managarm.org>
+Signed-off-by: Dennis Bonke <admin@dennisbonke.com>
+Assisted-by: Claude Code (Opus 5.5)
+---
+ make/autoconf/libraries.m4                     |  3 ++-
+ make/autoconf/platform.m4                      |  4 ++++
+ src/hotspot/os/linux/gc/z/zSyscall_linux.cpp   | 18 ++++++++++++++++++
+ src/hotspot/os/linux/os_linux.cpp              | 15 +++++++++++++++
+ .../os/linux/systemMemoryBarrier_linux.cpp     |  9 +++++++++
+ src/hotspot/os/linux/waitBarrier_linux.cpp     | 10 ++++++++++
+ src/hotspot/os/posix/vmError_posix.cpp         |  5 ++++-
+ .../linux_x86/gc/z/zSyscall_linux_x86.hpp      |  2 ++
+ .../sun/nio/fs/UnixConstants.java.template     |  4 ++--
+ .../unix/native/jspawnhelper/jspawnhelper.c    |  2 ++
+ .../unix/native/libjava/TimeZone_md.c          |  6 +++---
+ src/java.base/unix/native/libjava/io_util_md.c |  2 +-
+ .../unix/native/libjava/java_props_md.c        |  2 +-
+ .../unix/native/libjava/jni_util_md.c          |  7 ++++++-
+ src/java.base/unix/native/libjli/java_md.c     |  2 +-
+ .../unix/native/libnet/Inet6AddressImpl.c      |  1 +
+ .../unix/native/libnet/NetworkInterface.c      |  4 ++--
+ src/java.base/unix/native/libnet/net_util_md.h |  1 +
+ .../unix/native/libnio/ch/NativeThread.c       |  2 +-
+ .../native/libnio/ch/UnixFileDispatcherImpl.c  |  4 ++++
+ .../native/libnio/fs/UnixNativeDispatcher.c    |  2 +-
+ .../unix/native/common/awt/fontpath.c          |  6 +++---
+ .../linux/native/libsaproc/ps_proc.c           |  2 +-
+ .../libmanagement_ext/OperatingSystemImpl.c    |  4 ++--
+ 24 files changed, 96 insertions(+), 21 deletions(-)
+
+diff --git a/make/autoconf/libraries.m4 b/make/autoconf/libraries.m4
+index 5daacdc1c..92bb1dbbf 100644
+--- a/make/autoconf/libraries.m4
++++ b/make/autoconf/libraries.m4
+@@ -196,7 +196,8 @@ AC_DEFUN_ONCE([LIB_SETUP_MISC_LIBS],
+   AC_SUBST(LIBPTHREAD)
+ 
+   # Setup libiconv flags and library
+-  if test "x$OPENJDK_TARGET_OS" == "xaix" || test "x$OPENJDK_TARGET_OS" == "xmacosx"; then
++  if test "x$OPENJDK_TARGET_OS" == "xaix" || test "x$OPENJDK_TARGET_OS" == "xmacosx" ||
++      test "x${OPENJDK_TARGET_AUTOCONF_NAME%%managarm*}" != "x$OPENJDK_TARGET_AUTOCONF_NAME"; then
+     ICONV_CFLAGS=
+     ICONV_LDFLAGS=
+     ICONV_LIBS=-liconv
+diff --git a/make/autoconf/platform.m4 b/make/autoconf/platform.m4
+index 28aea489f..4f954325f 100644
+--- a/make/autoconf/platform.m4
++++ b/make/autoconf/platform.m4
+@@ -214,6 +214,10 @@ AC_DEFUN([PLATFORM_EXTRACT_VARS_FROM_OS],
+       VAR_OS=aix
+       VAR_OS_TYPE=unix
+       ;;
++    *managarm*)
++      VAR_OS=linux
++      VAR_OS_TYPE=unix
++      ;;
+     *)
+       AC_MSG_ERROR([unsupported operating system $1])
+       ;;
+diff --git a/src/hotspot/os/linux/gc/z/zSyscall_linux.cpp b/src/hotspot/os/linux/gc/z/zSyscall_linux.cpp
+index 83225be50..1be16afa0 100644
+--- a/src/hotspot/os/linux/gc/z/zSyscall_linux.cpp
++++ b/src/hotspot/os/linux/gc/z/zSyscall_linux.cpp
+@@ -26,14 +26,32 @@
+ 
+ #include <unistd.h>
+ 
++#ifdef __managarm__
++#include <sys/mman.h>
++#include <fcntl.h>
++#endif
++
+ int ZSyscall::memfd_create(const char *name, unsigned int flags) {
++#ifdef __managarm__
++  return ::memfd_create(name, flags);
++#else
+   return syscall(SYS_memfd_create, name, flags);
++#endif
+ }
+ 
+ int ZSyscall::fallocate(int fd, int mode, size_t offset, size_t length) {
++#ifdef __managarm__
++  return ::fallocate(fd, mode, offset, length);
++#else
+   return syscall(SYS_fallocate, fd, mode, offset, length);
++#endif
+ }
+ 
+ long ZSyscall::get_mempolicy(int* mode, unsigned long* nodemask, unsigned long maxnode, void* addr, unsigned long flags) {
++#ifdef __managarm__
++  errno = ENOSYS;
++  return -1;
++#else
+   return syscall(SYS_get_mempolicy, mode, nodemask, maxnode, addr, flags);
++#endif
+ }
+diff --git a/src/hotspot/os/linux/os_linux.cpp b/src/hotspot/os/linux/os_linux.cpp
+index 4469e7d26..b4a74e417 100644
+--- a/src/hotspot/os/linux/os_linux.cpp
++++ b/src/hotspot/os/linux/os_linux.cpp
+@@ -108,7 +108,11 @@
+ # include <poll.h>
+ # include <fcntl.h>
+ # include <string.h>
++
++#ifndef __managarm__
+ # include <syscall.h>
++#endif
++
+ # include <sys/sysinfo.h>
+ # include <sys/ipc.h>
+ # include <link.h>
+@@ -515,9 +519,13 @@ bool os::Linux::get_tick_information(CPUPerfTicks* pticks, int which_logical_cpu
+ // Returns the kernel thread id of the currently running thread. Kernel
+ // thread id is used to access /proc.
+ pid_t os::Linux::gettid() {
++#ifdef __managarm__
++  return ::gettid();
++#else
+   long rslt = syscall(SYS_gettid);
+   assert(rslt != -1, "must be."); // old linuxthreads implementation?
+   return (pid_t)rslt;
++#endif
+ }
+ 
+ // Returns the amount of swap currently configured, in bytes.
+@@ -699,6 +707,11 @@ void os::Linux::libpthread_init() {
+   // _CS_GNU_LIBC_VERSION and _CS_GNU_LIBPTHREAD_VERSION
+   os::Linux::set_libc_version("musl - unknown");
+   os::Linux::set_libpthread_version("musl - unknown");
++#elif defined(__mlibc__)
++  // mlibc doesn't implement this stuff, as we're not glibc and thus return 0.
++  // Hardcode values
++  os::Linux::set_libc_version("mlibc - unknown");
++  os::Linux::set_libpthread_version("mlibc - unknown");
+ #else
+   size_t n = confstr(_CS_GNU_LIBC_VERSION, nullptr, 0);
+   assert(n > 0, "cannot retrieve glibc version");
+@@ -974,6 +987,8 @@ static size_t get_static_tls_area_size(const pthread_attr_t *attr) {
+ // stack_size by the size of the guard pages to mimic proper behaviour.
+ // The fix in glibc 2.27 has now been backported to numerous earlier
+ // glibc versions so we need to do a dynamic runtime check.
++// TODO(Managarm): check if we need to touch this
++// TODO(Managarm): check if we need to touch this
+ static bool _adjustStackSizeForGuardPages = true;
+ bool os::Linux::adjustStackSizeForGuardPages() {
+   return _adjustStackSizeForGuardPages;
+diff --git a/src/hotspot/os/linux/systemMemoryBarrier_linux.cpp b/src/hotspot/os/linux/systemMemoryBarrier_linux.cpp
+index 766bb70a9..1c2a6f0ab 100644
+--- a/src/hotspot/os/linux/systemMemoryBarrier_linux.cpp
++++ b/src/hotspot/os/linux/systemMemoryBarrier_linux.cpp
+@@ -27,7 +27,11 @@
+ #include "utilities/debug.hpp"
+ #include "utilities/systemMemoryBarrier.hpp"
+ 
++#ifdef __managarm__
++#include <errno.h>
++#else
+ #include <sys/syscall.h>
++#endif
+ 
+ // Syscall defined in kernel 4.3
+ // Oracle x64 builds may use old sysroot (pre 4.3)
+@@ -58,7 +62,12 @@ enum membarrier_cmd {
+ };
+ 
+ static long membarrier(int cmd, unsigned int flags, int cpu_id) {
++#ifdef __managarm__
++  errno = ENOSYS;
++  return -1;
++#else
+   return syscall(SYS_membarrier, cmd, flags, cpu_id); // cpu_id only on >= 5.10
++#endif
+ }
+ 
+ bool LinuxSystemMemoryBarrier::initialize() {
+diff --git a/src/hotspot/os/linux/waitBarrier_linux.cpp b/src/hotspot/os/linux/waitBarrier_linux.cpp
+index f1f5be051..aec95f9cb 100644
+--- a/src/hotspot/os/linux/waitBarrier_linux.cpp
++++ b/src/hotspot/os/linux/waitBarrier_linux.cpp
+@@ -26,7 +26,13 @@
+ #include "runtime/os.hpp"
+ #include "utilities/debug.hpp"
+ #include "waitBarrier_linux.hpp"
++
++#ifdef __managarm__
++#include <mlibc/wrappers.h>
++#else
+ #include <sys/syscall.h>
++#endif
++
+ #include <linux/futex.h>
+ 
+ // 32-bit RISC-V has no SYS_futex syscall.
+@@ -37,7 +43,11 @@
+ #endif
+ 
+ static long futex(volatile int *addr, int futex_op, int op_arg) {
++#ifdef __managarm__
++  return mlibc_futex((int *)addr, futex_op, op_arg, nullptr);
++#else
+   return syscall(SYS_futex, addr, futex_op, op_arg, nullptr, nullptr, 0);
++#endif
+ }
+ 
+ void LinuxWaitBarrier::arm(int barrier_tag) {
+diff --git a/src/hotspot/os/posix/vmError_posix.cpp b/src/hotspot/os/posix/vmError_posix.cpp
+index 9d6cd175c..e3636574d 100644
+--- a/src/hotspot/os/posix/vmError_posix.cpp
++++ b/src/hotspot/os/posix/vmError_posix.cpp
+@@ -36,7 +36,7 @@
+ #include <sys/types.h>
+ #include <sys/wait.h>
+ 
+-#ifdef LINUX
++#if defined(LINUX) && !defined(__managarm__)
+ #include <sys/syscall.h>
+ #include <unistd.h>
+ #endif
+@@ -47,6 +47,9 @@
+ #include <sys/syscall.h>
+ #include <unistd.h>
+ #endif
++#ifdef __mlibc__
++#include <unistd.h>
++#endif
+ 
+ 
+ // Needed for cancelable steps.
+diff --git a/src/hotspot/os_cpu/linux_x86/gc/z/zSyscall_linux_x86.hpp b/src/hotspot/os_cpu/linux_x86/gc/z/zSyscall_linux_x86.hpp
+index 8b578ab1d..1871d236c 100644
+--- a/src/hotspot/os_cpu/linux_x86/gc/z/zSyscall_linux_x86.hpp
++++ b/src/hotspot/os_cpu/linux_x86/gc/z/zSyscall_linux_x86.hpp
+@@ -24,7 +24,9 @@
+ #ifndef OS_CPU_LINUX_X86_GC_Z_ZSYSCALL_LINUX_X86_HPP
+ #define OS_CPU_LINUX_X86_GC_Z_ZSYSCALL_LINUX_X86_HPP
+ 
++#ifndef __managarm__
+ #include <sys/syscall.h>
++#endif
+ 
+ //
+ // Support for building on older Linux systems
+diff --git a/src/java.base/unix/classes/sun/nio/fs/UnixConstants.java.template b/src/java.base/unix/classes/sun/nio/fs/UnixConstants.java.template
+index 682383358..2ce75e908 100644
+--- a/src/java.base/unix/classes/sun/nio/fs/UnixConstants.java.template
++++ b/src/java.base/unix/classes/sun/nio/fs/UnixConstants.java.template
+@@ -126,7 +126,7 @@ class UnixConstants {
+     static final int PREFIX_XATTR_NOT_FOUND = ENOATTR;
+ #elif defined(_AIX)
+     static final int PREFIX_XATTR_NOT_FOUND = ENOATTR;
+-#elif defined(__linux__)
++#elif defined(__linux__) || defined(__managarm__)
+     static final int PREFIX_XATTR_NOT_FOUND = ENODATA;
+ #else
+     // not supported (dummy values will not be used at runtime).
+@@ -170,7 +170,7 @@ class UnixConstants {
+     static final int PREFIX_FSOPT_NOFOLLOW = 00;
+ #endif
+ 
+-#ifdef __linux__
++#if defined(__linux__) || defined(__managarm__)
+     // advice flags used with posix_fadvise(2)
+     static final int PREFIX_POSIX_FADV_SEQUENTIAL = POSIX_FADV_SEQUENTIAL;
+     static final int PREFIX_POSIX_FADV_NOREUSE    = POSIX_FADV_NOREUSE;
+diff --git a/src/java.base/unix/native/jspawnhelper/jspawnhelper.c b/src/java.base/unix/native/jspawnhelper/jspawnhelper.c
+index 071be5950..9e12d5382 100644
+--- a/src/java.base/unix/native/jspawnhelper/jspawnhelper.c
++++ b/src/java.base/unix/native/jspawnhelper/jspawnhelper.c
+@@ -35,7 +35,9 @@
+ 
+ #include "childproc.h"
+ 
++#ifndef __mlibc__
+ extern int errno;
++#endif
+ 
+ #define ALLOC(X,Y) { \
+     void *mptr; \
+diff --git a/src/java.base/unix/native/libjava/TimeZone_md.c b/src/java.base/unix/native/libjava/TimeZone_md.c
+index bc2ed500d..a38eeb75c 100644
+--- a/src/java.base/unix/native/libjava/TimeZone_md.c
++++ b/src/java.base/unix/native/libjava/TimeZone_md.c
+@@ -45,18 +45,18 @@
+ #define filegets        fgets
+ #define fileclose       fclose
+ 
+-#if defined(__linux__) || defined(_ALLBSD_SOURCE)
++#if defined(__linux__) || defined(_ALLBSD_SOURCE) || defined(__managarm__)
+ static const char *ZONEINFO_DIR = "/usr/share/zoneinfo";
+ static const char *DEFAULT_ZONEINFO_FILE = "/etc/localtime";
+ #else
+ static const char *SYS_INIT_FILE = "/etc/default/init";
+ static const char *ZONEINFO_DIR = "/usr/share/lib/zoneinfo";
+ static const char *DEFAULT_ZONEINFO_FILE = "/usr/share/lib/zoneinfo/localtime";
+-#endif /* defined(__linux__) || defined(_ALLBSD_SOURCE) */
++#endif /* defined(__linux__) || defined(_ALLBSD_SOURCE) || defined(__managarm__) */
+ 
+ static const char popularZones[][4] = {"UTC", "GMT"};
+ 
+-#if defined(__linux__) || defined(MACOSX)
++#if defined(__linux__) || defined(MACOSX) || defined(__managarm__)
+ static char *isFileIdentical(char* buf, size_t size, char *pathname);
+ 
+ /*
+diff --git a/src/java.base/unix/native/libjava/io_util_md.c b/src/java.base/unix/native/libjava/io_util_md.c
+index 2e81cbd05..755daf531 100644
+--- a/src/java.base/unix/native/libjava/io_util_md.c
++++ b/src/java.base/unix/native/libjava/io_util_md.c
+@@ -30,7 +30,7 @@
+ #include <string.h>
+ #include <unistd.h>
+ 
+-#if defined(__linux__) || defined(_ALLBSD_SOURCE) || defined(_AIX)
++#if defined(__linux__) || defined(_ALLBSD_SOURCE) || defined(_AIX) || defined(__managarm__)
+ #include <sys/ioctl.h>
+ #endif
+ 
+diff --git a/src/java.base/unix/native/libjava/java_props_md.c b/src/java.base/unix/native/libjava/java_props_md.c
+index 30d0ca676..a0bde2fd1 100644
+--- a/src/java.base/unix/native/libjava/java_props_md.c
++++ b/src/java.base/unix/native/libjava/java_props_md.c
+@@ -106,7 +106,7 @@ static int ParseLocale(JNIEnv* env, int cat, char ** std_language, char ** std_s
+     lc = setlocale(cat, NULL);
+ #endif
+ 
+-#ifndef __linux__
++#if !defined(__linux__) && !defined(__mlibc__)
+     if (lc == NULL) {
+         return 0;
+     }
+diff --git a/src/java.base/unix/native/libjava/jni_util_md.c b/src/java.base/unix/native/libjava/jni_util_md.c
+index 7195b3def..b44af43a4 100644
+--- a/src/java.base/unix/native/libjava/jni_util_md.c
++++ b/src/java.base/unix/native/libjava/jni_util_md.c
+@@ -31,13 +31,18 @@
+ #include "jni_util.h"
+ #include "dlfcn.h"
+ 
+-#if defined(LINUX) && (defined(_GNU_SOURCE) || \
++#if defined(__linux__) && (defined(_GNU_SOURCE) || \
+          (defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE < 200112L \
+              && defined(_XOPEN_SOURCE) && _XOPEN_SOURCE < 600))
+ extern int __xpg_strerror_r(int, char *, size_t);
+ #define strerror_r(a, b, c) __xpg_strerror_r((a), (b), (c))
+ #endif
+ 
++#if defined(__mlibc__)
++int __xpg_strerror_r(int, char *, size_t) __asm__("strerror_r");
++#define strerror_r(a, b, c) __xpg_strerror_r((a), (b), (c))
++#endif
++
+ void* getProcessHandle() {
+     static void *procHandle = NULL;
+     if (procHandle != NULL) {
+diff --git a/src/java.base/unix/native/libjli/java_md.c b/src/java.base/unix/native/libjli/java_md.c
+index 0a61971b0..e32f806ad 100644
+--- a/src/java.base/unix/native/libjli/java_md.c
++++ b/src/java.base/unix/native/libjli/java_md.c
+@@ -576,7 +576,7 @@ const char*
+ SetExecname(char **argv)
+ {
+     char* exec_path = NULL;
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__managarm__)
+     {
+         const char* self = "/proc/self/exe";
+         char buf[PATH_MAX+1];
+diff --git a/src/java.base/unix/native/libnet/Inet6AddressImpl.c b/src/java.base/unix/native/libnet/Inet6AddressImpl.c
+index 833543569..d4ac2417d 100644
+--- a/src/java.base/unix/native/libnet/Inet6AddressImpl.c
++++ b/src/java.base/unix/native/libnet/Inet6AddressImpl.c
+@@ -29,6 +29,7 @@
+ #include <sys/time.h>
+ #include <sys/types.h>
+ #include <netinet/in.h>
++#include <netinet/ip.h>
+ #include <netinet/icmp6.h>
+ 
+ #if defined(_ALLBSD_SOURCE)
+diff --git a/src/java.base/unix/native/libnet/NetworkInterface.c b/src/java.base/unix/native/libnet/NetworkInterface.c
+index 5ed99f256..5185ad384 100644
+--- a/src/java.base/unix/native/libnet/NetworkInterface.c
++++ b/src/java.base/unix/native/libnet/NetworkInterface.c
+@@ -47,7 +47,7 @@
+ 
+ #include "java_net_InetAddress.h"
+ 
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__managarm__)
+     #define _PATH_PROCNET_IFINET6 "/proc/net/if_inet6"
+ #endif
+ 
+@@ -1150,7 +1150,7 @@ static int openSocket(JNIEnv *env, int proto) {
+ }
+ 
+ /** Linux **/
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__managarm__)
+ 
+ /*
+  * Opens a socket for further ioctl calls. Tries AF_INET socket first and
+diff --git a/src/java.base/unix/native/libnet/net_util_md.h b/src/java.base/unix/native/libnet/net_util_md.h
+index 902cf9673..93d425e86 100644
+--- a/src/java.base/unix/native/libnet/net_util_md.h
++++ b/src/java.base/unix/native/libnet/net_util_md.h
+@@ -29,6 +29,7 @@
+ #include <netdb.h>
+ #include <poll.h>
+ #include <sys/socket.h>
++#include <netinet/in.h>
+ 
+ /************************************************************************
+  * Macros and constants
+diff --git a/src/java.base/unix/native/libnio/ch/NativeThread.c b/src/java.base/unix/native/libnio/ch/NativeThread.c
+index d6d31b2b1..e9ba84f3e 100644
+--- a/src/java.base/unix/native/libnio/ch/NativeThread.c
++++ b/src/java.base/unix/native/libnio/ch/NativeThread.c
+@@ -34,7 +34,7 @@
+ #include <signal.h>
+ #include <pthread.h>
+ 
+-#ifdef __linux__
++#if defined(__linux__) || defined(__managarm__)
+   /* Also defined in net/linux_close.c */
+   #define INTERRUPT_SIGNAL (SIGRTMAX - 2)
+ #elif defined(_AIX)
+diff --git a/src/java.base/unix/native/libnio/ch/UnixFileDispatcherImpl.c b/src/java.base/unix/native/libnio/ch/UnixFileDispatcherImpl.c
+index 0c6328c56..33dca8429 100644
+--- a/src/java.base/unix/native/libnio/ch/UnixFileDispatcherImpl.c
++++ b/src/java.base/unix/native/libnio/ch/UnixFileDispatcherImpl.c
+@@ -38,6 +38,10 @@
+ #include <sys/ioctl.h>
+ #endif
+ 
++#ifdef __managarm__
++#include <sys/ioctl.h>
++#endif
++
+ #include "jni.h"
+ #include "nio.h"
+ #include "nio_util.h"
+diff --git a/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c b/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c
+index 5f81241b7..799759141 100644
+--- a/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c
++++ b/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c
+@@ -42,7 +42,7 @@
+ #endif
+ #include <sys/time.h>
+ 
+-#if defined(__linux__) || defined(_ALLBSD_SOURCE)
++#if defined(__linux__) || defined(_ALLBSD_SOURCE) || defined(__managarm__)
+ #include <sys/xattr.h>
+ #endif
+ 
+diff --git a/src/java.desktop/unix/native/common/awt/fontpath.c b/src/java.desktop/unix/native/common/awt/fontpath.c
+index 95499cfc9..56e2ea6c3 100644
+--- a/src/java.desktop/unix/native/common/awt/fontpath.c
++++ b/src/java.desktop/unix/native/common/awt/fontpath.c
+@@ -23,7 +23,7 @@
+  * questions.
+  */
+ 
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__mlibc__)
+ #include <string.h>
+ #endif /* __linux__ */
+ #include <stdio.h>
+@@ -57,7 +57,7 @@ extern Display *awt_display;
+ 
+ #define MAXFDIRS 512    /* Max number of directories that contain fonts */
+ 
+-#if defined( __linux__)
++#if defined( __linux__) || defined(__mlibc__)
+ /* All the known interesting locations we have discovered on
+  * various flavors of Linux
+  */
+@@ -319,7 +319,7 @@ static char *getPlatformFontPathChars(JNIEnv *env, jboolean noType1, jboolean is
+      */
+     fcdirs = getFontConfigLocations();
+ 
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__mlibc__)
+     knowndirs = fullLinuxFontPath;
+ #elif defined(_AIX)
+     knowndirs = fullAixFontPath;
+diff --git a/src/jdk.hotspot.agent/linux/native/libsaproc/ps_proc.c b/src/jdk.hotspot.agent/linux/native/libsaproc/ps_proc.c
+index fdaa30c3f..4776769fa 100644
+--- a/src/jdk.hotspot.agent/linux/native/libsaproc/ps_proc.c
++++ b/src/jdk.hotspot.agent/linux/native/libsaproc/ps_proc.c
+@@ -280,7 +280,7 @@ static attach_state_t ptrace_attach(pid_t pid, char* err_buf, size_t err_buf_len
+     // GNU-specific:  char *strerror_r(int errnum, char *buf, size_t buflen);
+     // XSI-compliant: int   strerror_r(int errnum, char *buf, size_t buflen);
+     char buf[200];
+-#if defined(__GLIBC__) && defined(_GNU_SOURCE)
++#if (defined(__GLIBC__) || defined(__mlibc__)) && defined(_GNU_SOURCE)
+     char* msg = strerror_r(errno, buf, sizeof(buf));
+ #else
+     int rc = strerror_r(errno, buf, sizeof(buf));
+diff --git a/src/jdk.management/unix/native/libmanagement_ext/OperatingSystemImpl.c b/src/jdk.management/unix/native/libmanagement_ext/OperatingSystemImpl.c
+index 81a972999..c89fd5a00 100644
+--- a/src/jdk.management/unix/native/libmanagement_ext/OperatingSystemImpl.c
++++ b/src/jdk.management/unix/native/libmanagement_ext/OperatingSystemImpl.c
+@@ -63,7 +63,7 @@
+ 
+ static jlong page_size = 0;
+ 
+-#if defined(_ALLBSD_SOURCE) || defined(_AIX)
++#if defined(_ALLBSD_SOURCE) || defined(_AIX) || defined(__managarm__)
+ #define MB      (1024UL * 1024UL)
+ #else
+ 
+@@ -121,7 +121,7 @@ Java_com_sun_management_internal_OperatingSystemImpl_initialize0
+ }
+ 
+ // Linux-specific implementation is in UnixOperatingSystem.c
+-#if !defined(__linux__)
++#if !defined(__linux__) && !defined(__managarm__)
+ JNIEXPORT jlong JNICALL
+ Java_com_sun_management_internal_OperatingSystemImpl_getCommittedVirtualMemorySize0
+   (JNIEnv *env, jobject mbean)
+-- 
+2.47.3
+
