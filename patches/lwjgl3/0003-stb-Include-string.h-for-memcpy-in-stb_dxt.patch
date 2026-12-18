@@ -1,7 +1,7 @@
-From 41d6fc17db9404dbef986b62330e378afe4aba35 Mon Sep 17 00:00:00 2001
+From 9294f529d7643fd6f75d2aaa08ced966b39ca0d3 Mon Sep 17 00:00:00 2001
 From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
 Date: Fri, 18 Dec 2026 11:14:23 +0100
-Subject: [PATCH 3/6] stb: Include string.h for memcpy() in stb_dxt
+Subject: [PATCH 3/5] stb: Include string.h for memcpy() in stb_dxt
 
 Assisted-by: Claude Code (Opus 5.5)
 ---
@@ -9,7 +9,7 @@ Assisted-by: Claude Code (Opus 5.5)
  1 file changed, 2 insertions(+)
 
 diff --git a/modules/lwjgl/stb/src/main/c/stb_dxt.h b/modules/lwjgl/stb/src/main/c/stb_dxt.h
-index 6150a87..28a009d 100644
+index 6150a87f..28a009d6 100644
 --- a/modules/lwjgl/stb/src/main/c/stb_dxt.h
 +++ b/modules/lwjgl/stb/src/main/c/stb_dxt.h
 @@ -68,6 +68,8 @@ STBDDEF void stb_compress_bc5_block(unsigned char *dest, const unsigned char *sr
