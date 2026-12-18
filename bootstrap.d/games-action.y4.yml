@@ -31,7 +31,7 @@ packages:
       - libarchive
       - lwjgl2
       - lwjgl3
-      - openjdk17
+      - openjdk25
       - qrencode
       - qtbase6
       - qtnetworkauth6
@@ -39,7 +39,7 @@ packages:
       - tomlplusplus
       - xrandr
       - zlib
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
