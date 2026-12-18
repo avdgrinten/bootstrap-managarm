@@ -72,11 +72,12 @@ packages:
       - gtk+-3
       - libxml
       - openssh
-    revision: 2
+    revision: 3
     configure:
       - args:
           - 'meson'
           - 'setup'
+          - '--buildtype=debugoptimized'
           - '--cross-file'
           - '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file'
           - '--prefix=/usr'
@@ -175,11 +176,12 @@ packages:
       - libsecret
       - libxml
       - p11-kit
-    revision: 2
+    revision: 3
     configure:
       - args:
         - 'meson'
         - 'setup'
+        - '--buildtype=debugoptimized'
         - '--cross-file'
         - '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file'
         - '--prefix=/usr'
