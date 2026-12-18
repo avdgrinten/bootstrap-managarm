@@ -340,7 +340,7 @@ packages:
       - pango
       - wayland
       - wayland-protocols
-    revision: 7
+    revision: 8
     configure:
       - args:
         - 'meson'
@@ -397,6 +397,10 @@ packages:
           GI_CROSS_LAUNCHER: run-wrapper
           # Path to the introspection data installed by other packages
           GI_GIR_PATH: '@SYSROOT_DIR@/usr/share/gir-1.0'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: gtk+-3-dbg
+        include: ['/usr/lib/debug/**']
     scripts:
         post_install:
           - args: ['gtk-query-immodules-3.0', '--update-cache']
@@ -716,7 +720,7 @@ packages:
       - xorg-proto
       - libxcb
       - libxtrans
-    revision: 4
+    revision: 5
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -733,6 +737,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: libx11-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: libxau
     labels: [aarch64, riscv64]
