@@ -65,6 +65,7 @@ tasks:
       - '4T1CNB2BgzJeI'
       - '--sshd-password-auth'
       - '--sysusers'
+      - '--systemd-presets'
     workdir: '@BUILD_ROOT@'
 
   - name: initialize-empty-image

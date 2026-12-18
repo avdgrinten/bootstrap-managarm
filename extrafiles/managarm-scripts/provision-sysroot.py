@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Provisions a Managarm root: base directories, users, sshd and the xbps repository.
+# Provisions a Managarm root: base directories, users, sshd, systemd presets and the xbps repository.
 # Each option only adds to what the packages ship, and rerunning with the same options is a no-op.
 # The host (xbstrap, managarm-install.py sysroot) and the target run this script, so it only uses the stdlib.
 
@@ -46,6 +46,9 @@ BASE_DIRS = {
     "sys": 0o755,
     "tmp": 0o1777,
 }
+
+# Without its "disable *", preset-all enables every unit; roots with older packages have neither presets nor a need for them.
+DISTRIBUTION_PRESET = "usr/lib/systemd/system-preset/99-default-disable.preset"
 
 
 class ProvisionError(Exception):
@@ -266,6 +269,17 @@ def set_xbps_repository(root, channel, arch):
         write_file(os.path.join(root, "var/db/xbps/keys", key), read_text(os.path.join(XBPS_KEYS_DIR, key)), mode=0o644)
 
 
+def apply_systemd_presets(root):
+    if not os.path.exists(os.path.join(root, DISTRIBUTION_PRESET)):
+        print(f"provision-sysroot: {DISTRIBUTION_PRESET} does not exist, not applying systemd presets", file=sys.stderr)
+        return
+    # systemd's own first-boot preset-all never runs on Managarm, and enable-only keeps what the user enabled.
+    for scope in [[], ["--global"]]:
+        subprocess.run(
+            ["systemctl", f"--root={root}", *scope, "preset-all", "--preset-mode=enable-only"], check=True
+        )
+
+
 def make_base_dirs(root):
     for name, mode in BASE_DIRS.items():
         path = os.path.join(root, name)
@@ -299,6 +313,8 @@ def cmd_apply(args):
             accounts.set_password_hash(check_name(name), pw_hash)
         accounts.save()
 
+    if args.systemd_presets:
+        apply_systemd_presets(args.root)
     if args.sshd_password_auth:
         enable_sshd_password_auth(args.root)
     if args.xbps_channel:
@@ -310,7 +326,7 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     apply_parser = subparsers.add_parser(
-        "apply", help="Add base directories, users, sshd settings and the xbps repository"
+        "apply", help="Add base directories, users, sshd settings, systemd presets and the xbps repository"
     )
     apply_parser.add_argument("--root", required=True, help="Root of the installation")
     apply_parser.add_argument(
@@ -336,6 +352,10 @@ def main():
     apply_parser.add_argument(
         "--sysusers", action="store_true",
         help="Create system users and groups from sysusers.d files",
+    )
+    apply_parser.add_argument(
+        "--systemd-presets", action="store_true",
+        help="Enable the units that the systemd presets enable",
     )
     apply_parser.add_argument("--arch", choices=ARCHES, help="Target architecture (needed for the xbps repository)")
     xbps_group = apply_parser.add_mutually_exclusive_group()
