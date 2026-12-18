@@ -2468,6 +2468,87 @@ packages:
       - name: sdl2-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: sdl3
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Simple Direct Media Layer version 3
+      description: The Simple DirectMedia Layer Version 3 (SDL3 for short) is a cross-platform library designed to make it easy to write multimedia software, such as games and emulators.
+      spdx: 'Zlib'
+      website: 'https://www.libsdl.org/'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['media-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/libsdl-org/SDL.git'
+      tag: 'release-3.4.22'
+      version: '3.4.22'
+    tools_required:
+      - system-gcc
+      - host-cmake
+      - host-pkg-config
+      - wayland-scanner
+      - virtual: pkgconfig-for-target
+        triple: "@OPTION:arch-triple@"
+    pkgs_required:
+      - mlibc
+      - alsa-lib
+      - libdrm
+      - libx11
+      - libxcursor
+      - libxext
+      - libxfixes
+      - libxi
+      - libxkbcommon
+      - libxrandr
+      - libxrender
+      - mesa
+      - pipewire
+      - systemd
+      - vulkan-headers
+      - wayland
+      - wayland-protocols
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_INSTALL_LIBDIR=lib'
+        - '-DSDL_SHARED=ON'
+        - '-DSDL_STATIC=OFF'
+        - '-DSDL_TESTS=OFF'
+        - '-DSDL_EXAMPLES=OFF'
+        - '-DSDL_RPATH=OFF'
+        - '-DSDL_WAYLAND=ON'
+        - '-DSDL_X11=ON'
+        - '-DSDL_X11_XSCRNSAVER=OFF'
+        - '-DSDL_KMSDRM=ON'
+        - '-DSDL_OPENGL=ON'
+        - '-DSDL_OPENGLES=ON'
+        - '-DSDL_VULKAN=ON'
+        - '-DSDL_PIPEWIRE=ON'
+        - '-DSDL_ALSA=ON'
+        - '-DSDL_PULSEAUDIO=OFF'
+        - '-DSDL_JACK=OFF'
+        - '-DSDL_SNDIO=OFF'
+        - '-DSDL_OSS=OFF'
+        - '-DSDL_HIDAPI=OFF'
+        - '-DSDL_LIBUDEV=ON'
+        - '@THIS_SOURCE_DIR@'
+        environ:
+          PKG_CONFIG: '@OPTION:arch-triple@-pkg-config'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: sdl3-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: zxing-cpp
     architecture: '@OPTION:arch@'
     metadata:
