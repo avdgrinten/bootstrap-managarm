@@ -30,6 +30,7 @@ packages:
       - cmark
       - libarchive
       - lwjgl2
+      - lwjgl3
       - openjdk17
       - qrencode
       - qtbase6
@@ -59,9 +60,10 @@ packages:
       - args: ['ninja', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
-      # Make Prism use the system-wide LWJGL 2 instead of Mojang's Linux binaries.
+      # Make Prism use the system-wide LWJGL 2 and 3 instead of Mojang's Linux binaries.
       - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/share/PrismLauncher/system-components']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/prismlauncher/org.lwjgl.json', '@THIS_COLLECT_DIR@/usr/share/PrismLauncher/system-components/']
+      - args: ['cp', '@SOURCE_ROOT@/extrafiles/prismlauncher/org.lwjgl3.json', '@THIS_COLLECT_DIR@/usr/share/PrismLauncher/system-components/']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: prismlauncher-dbg
