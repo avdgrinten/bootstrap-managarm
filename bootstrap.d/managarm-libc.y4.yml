@@ -99,10 +99,11 @@ tools:
       - host-xxd
       - virtual: pkgconfig-for-host
         program_name: host-pkg-config
-    revision: 2
+    revision: 3
     configure:
       - args:
         - 'meson'
+        - '--buildtype=release'
         - '--native-file'
         - '@SOURCE_ROOT@/scripts/meson.native-file'
         - '--prefix=@PREFIX@'

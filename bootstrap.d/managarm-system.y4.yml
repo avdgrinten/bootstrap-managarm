@@ -58,11 +58,12 @@ tools:
       - host-cli11
       - virtual: pkgconfig-for-host
         program_name: host-pkg-config
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'meson'
         - 'setup'
+        - '--buildtype=debugoptimized'
         - '--native-file'
         - '@SOURCE_ROOT@/scripts/meson.native-file'
         - '--prefix=@PREFIX@'
