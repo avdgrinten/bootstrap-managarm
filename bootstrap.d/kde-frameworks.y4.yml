@@ -314,11 +314,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -365,11 +366,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -397,11 +399,12 @@ tools:
       - host-kwindowsystem
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -431,11 +434,12 @@ tools:
       - host-kwidgetsaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -482,11 +486,12 @@ tools:
       - host-ninja
       - host-qt6
       - host-solid
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -514,11 +519,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -549,11 +555,12 @@ tools:
       - host-ki18n
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -585,11 +592,12 @@ tools:
       - host-kwidgetsaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -615,11 +623,12 @@ tools:
       - host-qt6
       - host-ecm
       - host-ninja
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -654,11 +663,12 @@ tools:
       - host-kwidgetsaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -686,11 +696,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -720,11 +731,12 @@ tools:
       - host-kcoreaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -750,11 +762,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -780,11 +793,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -811,11 +825,12 @@ tools:
       - host-ninja
       - host-plasma-wayland-protocols
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -844,11 +859,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -883,11 +899,12 @@ tools:
       - host-kwidgetsaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -935,11 +952,12 @@ tools:
       - host-ninja
       - host-qt6
       - host-solid
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -965,11 +983,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -998,11 +1017,12 @@ tools:
       - host-kwidgetsaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1030,11 +1050,12 @@ tools:
       - host-kconfig
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1064,11 +1085,12 @@ tools:
       - host-ki18n
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1101,11 +1123,12 @@ tools:
       - host-kwidgetsaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1139,11 +1162,12 @@ tools:
       - host-ninja
       - host-qt6
       - host-sonnet
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1170,11 +1194,12 @@ tools:
       - host-ninja
       - host-qt6
       - host-wayland-protocols
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1205,11 +1230,12 @@ tools:
       - host-qt6
       - host-wayland-protocols
       - wayland-scanner
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1248,11 +1274,12 @@ tools:
       - host-kwidgetsaddons
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1281,11 +1308,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
@@ -1311,11 +1339,12 @@ tools:
       - host-ecm
       - host-ninja
       - host-qt6
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
         ### from ecm.class
