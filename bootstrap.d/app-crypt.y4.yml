@@ -17,10 +17,12 @@ tools:
       - host-cmake
       - host-qt6
       - host-ninja
+    revision: 2
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@/usr'
         - '-DBUILD_WITH_QT6=ON'
         - '-DQCA_FEATURE_INSTALL_DIR=@PREFIX@/usr/lib/qt6/mkspecs/features'

@@ -137,10 +137,11 @@ tools:
     from_source: ninja
     tools_required:
       - host-cmake
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'cmake'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DBUILD_TESTING=OFF'
         - '@THIS_SOURCE_DIR@'
