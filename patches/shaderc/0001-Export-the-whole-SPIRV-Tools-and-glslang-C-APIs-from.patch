@@ -1,0 +1,33 @@
+From 0773628fa2c0e2d6d120c74e749499a3cbf9b765 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Fri, 18 Dec 2026 15:22:35 +0100
+Subject: [PATCH] Export the whole SPIRV-Tools and glslang C APIs from
+ libshaderc_shared
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ libshaderc/CMakeLists.txt | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/libshaderc/CMakeLists.txt b/libshaderc/CMakeLists.txt
+index df9a88d..2bdad84 100644
+--- a/libshaderc/CMakeLists.txt
++++ b/libshaderc/CMakeLists.txt
+@@ -71,6 +71,14 @@ set(SHADERC_LIBS
+ 
+ target_link_libraries(shaderc PRIVATE ${SHADERC_LIBS})
+ target_link_libraries(shaderc_shared PRIVATE ${SHADERC_LIBS})
++# Export the whole SPIRV-Tools and glslang C APIs: bindings such as LWJGL's resolve them through libshaderc.
++target_link_options(shaderc_shared PRIVATE
++  "LINKER:--whole-archive"
++  "$<TARGET_FILE:SPIRV-Tools-static>"
++  "$<TARGET_FILE:glslang>"
++  "$<TARGET_FILE:glslang-default-resource-limits>"
++  "LINKER:--no-whole-archive")
++add_dependencies(shaderc_shared glslang-default-resource-limits)
+ 
+ shaderc_add_tests(
+   TEST_PREFIX shaderc
+-- 
+2.47.3
+
