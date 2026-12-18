@@ -57,16 +57,16 @@ packages:
       - mlibc
       - libxcursor
       - openal-soft
-      - openjdk17
+      - openjdk25
       - xrandr
-    revision: 4
+    revision: 5
     configure:
       # lwjgl does not seem to support out-of-tree builds, so we just copy
       # the source tree into the build directory instead
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
     build:
       - args: |
-          JAVA_HOME=@BUILD_ROOT@/tools/host-openjdk8/ ant -DCC=@OPTION:arch-triple@-gcc -Dhwplatform=x86_64 -Dlwjgl.platform.linux=false -Dlwjgl.platform.managarm=true -Dsysroot=@SYSROOT_DIR@ -Dcross.java.home="/usr/lib/jvm/java-17/"
+          JAVA_HOME=@BUILD_ROOT@/tools/host-openjdk8/ ant -DCC=@OPTION:arch-triple@-gcc -Dhwplatform=x86_64 -Dlwjgl.platform.linux=false -Dlwjgl.platform.managarm=true -Dsysroot=@SYSROOT_DIR@ -Dcross.java.home="/usr/lib/jvm/java-25/"
       - args: [mkdir, '-p', '@THIS_COLLECT_DIR@/usr/share/lwjgl']
       - args: |
           cp -r libs/*.jar @THIS_COLLECT_DIR@/usr/share/lwjgl
