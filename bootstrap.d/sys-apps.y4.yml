@@ -552,7 +552,7 @@ packages:
       - host-automake-v1.16
     pkgs_required:
       - mlibc
-    revision: 5
+    revision: 6
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -565,6 +565,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: gawk-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: grep
     labels: [aarch64, riscv64]
@@ -647,7 +651,7 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 17
+    revision: 18
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -668,6 +672,10 @@ packages:
           DESTDIR: '@THIS_COLLECT_DIR@'
       - args: ['rm', '@THIS_COLLECT_DIR@/usr/lib/charset.alias']
       - args: ['@SOURCE_ROOT@/scripts/keep-empty-directories.py', '@THIS_COLLECT_DIR@']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: groff-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: hwdata
     labels: [aarch64, riscv64]
@@ -1623,7 +1631,7 @@ packages:
       - util-linux-libs
       - mlibc
       - pam
-    revision: 7
+    revision: 8
     configure:
       - args:
         - 'meson'
@@ -1757,3 +1765,7 @@ packages:
       - args: ['ln', '-sr', '@THIS_COLLECT_DIR@/usr/lib', '@THIS_COLLECT_DIR@/lib']
       - args: ['systemd-hwdb', '--usr', '-r', '@THIS_COLLECT_DIR@', 'update']
       - args: ['rm', '@THIS_COLLECT_DIR@/lib']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: systemd-dbg
+        include: ['/usr/lib/debug/**']
