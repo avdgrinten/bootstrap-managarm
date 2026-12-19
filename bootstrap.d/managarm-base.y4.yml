@@ -13,7 +13,7 @@ packages:
     source:
       subdir: meta-sources
       version: '1.0'
-    revision: 24
+    revision: 25
     config_files:
       - '/etc/passwd'
       - '/etc/group'
@@ -54,6 +54,13 @@ packages:
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/gshadow', '@THIS_COLLECT_DIR@/etc']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/resolv.conf', '@THIS_COLLECT_DIR@/etc']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/hosts', '@THIS_COLLECT_DIR@/etc']
+      # Install the distribution's systemd presets
+      - args: ['install', '-Dm644', '-t', '@THIS_COLLECT_DIR@/usr/lib/systemd/system-preset',
+               '@SOURCE_ROOT@/extrafiles/systemd-presets/system/90-managarm.preset',
+               '@SOURCE_ROOT@/extrafiles/systemd-presets/system/99-default-disable.preset']
+      - args: ['install', '-Dm644', '-t', '@THIS_COLLECT_DIR@/usr/lib/systemd/user-preset',
+               '@SOURCE_ROOT@/extrafiles/systemd-presets/user/90-managarm.preset',
+               '@SOURCE_ROOT@/extrafiles/systemd-presets/user/99-default-disable.preset']
       # Install the default config.site
       - args: ['cp', '@SOURCE_ROOT@/scripts/config.site', '@THIS_COLLECT_DIR@/usr/share']
       # Link /bin, /lib and /sbin to their /usr counterparts
@@ -75,7 +82,7 @@ packages:
     source:
       subdir: meta-sources
       version: '1.0'
-    revision: 11
+    revision: 12
     configure: []
     build:
       # Laid out as in extrafiles/managarm-scripts, so that the scripts find their data files next to themselves.

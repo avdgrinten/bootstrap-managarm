@@ -86,8 +86,9 @@ def populate_root(root, arch, channel, packages, account_args, repositories=()):
     run(cmd + packages, env={**os.environ, "XBPS_TARGET_ARCH": arch})
 
     # After the packages, which may have created /root with mode 0755.
-    # The packages' sysusers hooks only run on the first boot, but the accounts need groups such as wheel.
-    provision(root, "--base-dirs", "--sysusers", *account_args)
+    # The packages' sysusers and preset hooks only run on the first boot, but the accounts need groups such as wheel,
+    # and the first boot's job would not pull in the units that the presets enable.
+    provision(root, "--base-dirs", "--sysusers", "--systemd-presets", *account_args)
 
 
 def cmd_sysroot(args):

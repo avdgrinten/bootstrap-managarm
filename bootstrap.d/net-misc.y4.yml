@@ -72,7 +72,7 @@ packages:
     pkgs_required:
       - mlibc
       - systemd
-    revision: 11
+    revision: 12
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
       - args:
@@ -92,10 +92,13 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
-      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/multi-user.target.wants']
+      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/systemd/system']
       - args: ['cp', '@THIS_SOURCE_DIR@/dhcpcd.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/']
-      - args: ['ln', '-svn', '../dhcpcd.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/multi-user.target.wants/']
       - args: ['@SOURCE_ROOT@/scripts/keep-empty-directories.py', '@THIS_COLLECT_DIR@']
+    scripts:
+      post_install:
+        # Preset only on the first installation, such that updates keep a user's choice.
+        - args: '[ "$4" = yes ] || systemctl preset dhcpcd.service'
 
   - name: iana-etc
     labels: [aarch64, riscv64]
@@ -292,7 +295,7 @@ packages:
       - libmbim
       - libqmi
       - gobject-introspection
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'meson'
@@ -368,11 +371,14 @@ packages:
           # Wrapper to add our valadir
           VAPIGEN: 'cross-vapigen'
       - args: ['@SOURCE_ROOT@/scripts/keep-empty-directories.py', '@THIS_COLLECT_DIR@']
-      - args: ['systemctl', 'enable', '--root', '@THIS_COLLECT_DIR@', 'ModemManager']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: modemmanager-dbg
         include: ['/usr/lib/debug/**']
+    scripts:
+      post_install:
+        # Preset only on the first installation, such that updates keep a user's choice.
+        - args: '[ "$4" = yes ] || systemctl preset ModemManager.service'
 
   - name: rsync
     architecture: '@OPTION:arch@'
@@ -563,7 +569,7 @@ packages:
       - openssl
       - pam
       - zlib
-    revision: 9
+    revision: 10
     config_files:
       - '/etc/ssh/sshd_config'
     configure:
@@ -612,8 +618,6 @@ packages:
           echo "PermitRootLogin no" >> @THIS_COLLECT_DIR@/etc/ssh/sshd_config
           echo "PasswordAuthentication no" >> @THIS_COLLECT_DIR@/etc/ssh/sshd_config
           echo "KbdInteractiveAuthentication no" >> @THIS_COLLECT_DIR@/etc/ssh/sshd_config
-      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/multi-user.target.wants']
-      - args: ['ln', '-svn', '../sshd.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/multi-user.target.wants/']
       - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/etc/tmpfiles.d']
       - args: |
           cat << EOF > @THIS_COLLECT_DIR@/etc/tmpfiles.d/sshd.conf
@@ -631,3 +635,5 @@ packages:
     scripts:
       post_install:
         - args: ['systemd-sysusers']
+        # Preset only on the first installation, such that updates keep a user's choice.
+        - args: '[ "$4" = yes ] || systemctl preset sshd.service'

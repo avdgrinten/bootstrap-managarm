@@ -567,7 +567,7 @@ packages:
       - rust-patched-libs
     pkgs_required:
       - mlibc
-    revision: 1
+    revision: 2
     configure:
       # midgard's committed lockfile is the one of host builds: the patches (including the
       # one that points the Hel crates at the managarm checkout) are injected into a copy of
@@ -606,8 +606,6 @@ packages:
       # The units start midgard in the user's systemd instance on bifrost's first connection.
       - args: ['install', '-Dm644', '-t', '@THIS_COLLECT_DIR@/usr/lib/systemd/user',
                '@THIS_SOURCE_DIR@/crates/midgard/systemd/midgard.socket', '@THIS_SOURCE_DIR@/crates/midgard/systemd/midgard.service']
-      - args: ['sh', '-c', 'echo "enable midgard.socket" > 80-midgard.preset']
-      - args: ['install', '-Dm644', '80-midgard.preset', '@THIS_COLLECT_DIR@/usr/lib/systemd/user-preset/80-midgard.preset']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: midgard-dbg
@@ -635,7 +633,7 @@ packages:
       - rust-patched-libs
     pkgs_required:
       - mlibc
-    revision: 1
+    revision: 2
     configure:
       # The guest's crates are a workspace of their own, with their own lockfile, which gets
       # patched in a copy (such that the source stays clean).
@@ -669,12 +667,14 @@ packages:
       # The unit only starts the agent if midgard asks for it on the kernel command line.
       - args: ['install', '-Dm644', '-t', '@THIS_COLLECT_DIR@/usr/lib/systemd/system',
                '@THIS_SOURCE_DIR@/guest-crates/midgard-agent/managarm/midgard-agent.service']
-      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/multi-user.target.wants']
-      - args: ['ln', '-svn', '../midgard-agent.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/multi-user.target.wants/']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: midgard-agent-dbg
         include: ['/usr/lib/debug/**']
+    scripts:
+      post_install:
+        # Preset only on the first installation, such that updates keep a user's choice.
+        - args: '[ "$4" = yes ] || systemctl preset midgard-agent.service'
 
   - name: uacpi
     metadata:

@@ -53,7 +53,7 @@ packages:
       - mlibc
       - qtbase6
       - qtdeclarative6
-    revision: 6
+    revision: 7
     configure:
       - args:
         - 'cmake'
@@ -79,9 +79,7 @@ packages:
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
       - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sddm.target.wants']
-      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/graphical.target.wants']
       - args: ['ln', '-svn', '../sddm.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sddm.target.wants/']
-      - args: ['ln', '-svn', '../sddm.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/graphical.target.wants/']
       - args: ['cp', '@THIS_SOURCE_DIR@/sddm.target', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sddm.target']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/sddm', '@THIS_COLLECT_DIR@/etc/pam.d/']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/sddm-autologin', '@THIS_COLLECT_DIR@/etc/pam.d/']
@@ -96,6 +94,8 @@ packages:
         # update-boot.py only offers the SDDM entry in limine.conf if sddm.target is installed.
         - args: ['systemd-sysusers']
         - args: ['/usr/managarm/bin/update-boot.py', 'update-esp']
+        # Preset only on the first installation, such that updates keep a user's choice.
+        - args: '[ "$4" = yes ] || systemctl preset sddm.service'
 
   # TODO: why is this so old?
   - name: shared-mime-info
