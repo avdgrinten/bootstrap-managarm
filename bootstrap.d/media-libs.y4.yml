@@ -3,6 +3,28 @@ import:
   - !managarm
 ---
 sources:
+  # glslang, SPIRV-Headers and SPIRV-Tools at the revisions that shaderc v2026.5's DEPS pins.
+  - name: shaderc-glslang
+    subdir: 'ports'
+    git: 'https://github.com/KhronosGroup/glslang.git'
+    branch: 'main'
+    commit: 'd1af4663be4afac702c852479b233a93272165b9'
+    version: '2026.5'
+
+  - name: shaderc-spirv-headers
+    subdir: 'ports'
+    git: 'https://github.com/KhronosGroup/SPIRV-Headers.git'
+    branch: 'main'
+    commit: 'fb1379425b16e58dcbdda7be0f8604a7f5cdce78'
+    version: '2026.5'
+
+  - name: shaderc-spirv-tools
+    subdir: 'ports'
+    git: 'https://github.com/KhronosGroup/SPIRV-Tools.git'
+    branch: 'main'
+    commit: 'bae21b0eccf2959ae63addd37723403a30eb1070'
+    version: '2026.5'
+
   - name: venus-protocol
     subdir: 'ports'
     git: 'https://gitlab.freedesktop.org/virgl/venus-protocol.git'
@@ -2372,6 +2394,65 @@ packages:
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: opus-dbg
+        include: ['/usr/lib/debug/**']
+
+  - name: shaderc
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Collection of tools, libraries and tests for shader compilation
+      description: Shaderc provides a library for compiling GLSL and HLSL to SPIR-V, built on glslang and SPIRV-Tools.
+      spdx: 'Apache-2.0'
+      website: 'https://github.com/google/shaderc'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['media-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/google/shaderc.git'
+      tag: 'v2026.5'
+      version: '2026.5'
+      sources_required:
+        - shaderc-glslang
+        - shaderc-spirv-headers
+        - shaderc-spirv-tools
+    tools_required:
+      - system-gcc
+      - host-cmake
+    pkgs_required:
+      - mlibc
+      - libstdc++
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_INSTALL_LIBDIR=lib'
+        - '-DSHADERC_GLSLANG_DIR=@SOURCE_ROOT@/ports/shaderc-glslang'
+        - '-DSHADERC_SPIRV_HEADERS_DIR=@SOURCE_ROOT@/ports/shaderc-spirv-headers'
+        - '-DSHADERC_SPIRV_TOOLS_DIR=@SOURCE_ROOT@/ports/shaderc-spirv-tools'
+        - '-DSHADERC_SKIP_TESTS=ON'
+        - '-DSHADERC_SKIP_EXAMPLES=ON'
+        - '-DSHADERC_SKIP_COPYRIGHT_CHECK=ON'
+        - '-DSPIRV_SKIP_TESTS=ON'
+        - '-DSPIRV_SKIP_EXECUTABLES=ON'
+        - '-DSPIRV_WERROR=OFF'
+        - '-DENABLE_GLSLANG_BINARIES=OFF'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      # glslang and SPIRV-Tools are linked into libshaderc_shared; their static libraries take gigabytes.
+      - args: |
+          cd @THIS_COLLECT_DIR@/usr
+          rm -rf lib/*.a lib/libSPIRV-Tools-shared.so lib/cmake include/glslang include/spirv-tools \
+              lib/pkgconfig/shaderc_combined.pc lib/pkgconfig/shaderc_static.pc lib/pkgconfig/SPIRV-Tools*.pc
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: shaderc-dbg
         include: ['/usr/lib/debug/**']
 
   - name: sdl2
