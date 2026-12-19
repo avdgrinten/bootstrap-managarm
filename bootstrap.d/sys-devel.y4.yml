@@ -268,7 +268,7 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 1
+    revision: 2
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -282,6 +282,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: m4-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: make
     architecture: '@OPTION:arch@'
@@ -415,7 +419,7 @@ packages:
       - mpfr
       - mpc
       - zlib
-    revision: 12
+    revision: 13
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -451,6 +455,8 @@ packages:
         include: ['/usr/lib*/libgcc_s.so*', '/usr/lib/gcc/*-managarm/14.2.0/libgcc*']
       - name: libstdc++
         include: ['/usr/include/**', '/usr/lib*/libstdc++*', '/usr/lib*/libsupc++.a', '/usr/share/gcc-14.2.0/**']
+      - name: gcc-dbg
+        include: ['/usr/lib/debug/**']
     scripts:
       post_install:
         # libgcc_s.so.1 and libstdc++.so.6 are part of the initrd; libgcc and libstdc++ inherit this script.

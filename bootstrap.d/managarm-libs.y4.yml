@@ -326,41 +326,6 @@ packages:
       - args: ['ln', '-srf', '@THIS_COLLECT_DIR@/usr/lib/@OPTION:arch-triple@/lil/pkgconfig/lil.pc',
               '@THIS_COLLECT_DIR@/usr/lib/pkgconfig/lil.pc']
 
-  - name: lewis
-    labels: [aarch64, riscv64]
-    architecture: '@OPTION:arch@'
-    source:
-      rolling_version: true
-      version: '0.0pl@ROLLING_ID@'
-      subdir: 'ports'
-      git: 'https://github.com/managarm/lewis.git'
-      branch: 'master'
-    tools_required:
-      - system-gcc
-    pkgs_required:
-      - mlibc
-    revision: 14
-    configure:
-      - args:
-        - 'meson'
-        - 'setup'
-        - '--cross-file'
-        - '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file'
-        - '--prefix=/usr'
-        - '--libdir=lib'
-        - '--buildtype=debugoptimized'
-        - '@THIS_SOURCE_DIR@'
-        isolate_network: false
-    build:
-      - args: ['ninja']
-      - args: ['ninja', 'install']
-        environ:
-          DESTDIR: '@THIS_COLLECT_DIR@'
-        quiet: true
-    scripts:
-      post_install:
-        - args: ['/usr/managarm/bin/update-boot.py', 'update-esp']
-
   - name: libasync
     labels: [aarch64, riscv64]
     architecture: '@OPTION:arch@'

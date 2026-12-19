@@ -74,7 +74,7 @@ packages:
       - gtk+-3
       - libxml
       - openssh
-    revision: 3
+    revision: 4
     configure:
       - args:
           - 'meson'
@@ -143,6 +143,10 @@ packages:
           VALAC: 'cross-valac'
           # Wrapper to add our valadir
           VAPIGEN: 'cross-vapigen'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: gcr3-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: gcr4
     architecture: '@OPTION:arch@'
@@ -178,7 +182,7 @@ packages:
       - libsecret
       - libxml
       - p11-kit
-    revision: 3
+    revision: 4
     configure:
       - args:
         - 'meson'
@@ -246,6 +250,10 @@ packages:
           VALAC: 'cross-valac'
           # Wrapper to add our valadir
           VAPIGEN: 'cross-vapigen'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: gcr4-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: libsecret
     architecture: '@OPTION:arch@'
@@ -427,7 +435,7 @@ packages:
       - openssl
       - qt5compat
       - qtbase6
-    revision: 5
+    revision: 6
     configure:
       - args:
         - 'cmake'
@@ -448,3 +456,7 @@ packages:
           DESTDIR: '@THIS_COLLECT_DIR@'
       - args: |
           sed -i '/INTERFACE_INCLUDE_DIRECTORIES/s|"/usr|"${CMAKE_SYSROOT}/usr|g' @THIS_COLLECT_DIR@/usr/lib/cmake/Qca-qt6/Qca-qt6Targets.cmake
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: qca-dbg
+        include: ['/usr/lib/debug/**']

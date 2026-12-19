@@ -95,7 +95,7 @@ packages:
       - libgcrypt
       - libusb
       - curl
-    revision: 1
+    revision: 2
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -115,4 +115,8 @@ packages:
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
         quiet: true
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: qemu-dbg
+        include: ['/usr/lib/debug/**']
 

@@ -163,7 +163,7 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 7
+    revision: 8
     configure:
       # Huge hack: coreutils does not compile the build-machine binary make-prime-list
       # using the build-machine compiler. Hence, build and invoke the binary manually here.
@@ -188,6 +188,10 @@ packages:
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
         quiet: true
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: coreutils-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: dbus
     labels: [aarch64, riscv64]
@@ -270,7 +274,7 @@ packages:
       - host-automake-v1.15
     pkgs_required:
       - mlibc
-    revision: 5
+    revision: 6
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -285,6 +289,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: diffutils-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: dmidecode
     architecture: '@OPTION:arch@'
@@ -505,7 +513,7 @@ packages:
       - host-python
     pkgs_required:
       - mlibc
-    revision: 6
+    revision: 7
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -522,6 +530,10 @@ packages:
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
       - args: ['@SOURCE_ROOT@/scripts/keep-empty-directories.py', '@THIS_COLLECT_DIR@']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: findutils-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: gawk
     labels: [aarch64, riscv64]
@@ -552,7 +564,7 @@ packages:
       - host-automake-v1.16
     pkgs_required:
       - mlibc
-    revision: 5
+    revision: 6
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -565,6 +577,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: gawk-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: grep
     labels: [aarch64, riscv64]
@@ -647,7 +663,7 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 17
+    revision: 18
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -668,6 +684,10 @@ packages:
           DESTDIR: '@THIS_COLLECT_DIR@'
       - args: ['rm', '@THIS_COLLECT_DIR@/usr/lib/charset.alias']
       - args: ['@SOURCE_ROOT@/scripts/keep-empty-directories.py', '@THIS_COLLECT_DIR@']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: groff-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: hwdata
     labels: [aarch64, riscv64]
@@ -804,7 +824,7 @@ packages:
       - groff
       - less
       - libiconv
-    revision: 15
+    revision: 16
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -823,6 +843,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: man-db-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: man-pages-posix
     labels: [aarch64, riscv64]
@@ -1073,7 +1097,7 @@ packages:
       - libiconv
       - libintl
       - pam
-    revision: 10
+    revision: 11
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -1127,6 +1151,10 @@ packages:
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/useradd', '@THIS_COLLECT_DIR@/etc/pam.d/']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/userdel', '@THIS_COLLECT_DIR@/etc/pam.d/']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/usermod', '@THIS_COLLECT_DIR@/etc/pam.d/']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: shadow-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: ripgrep
     architecture: '@OPTION:arch@'
@@ -1144,11 +1172,12 @@ packages:
       version: '14.1.1'
     tools_required:
       - host-cargo
+      - system-gcc
     sources_required:
       - rust-patched-libs
     pkgs_required:
       - mlibc
-    revision: 11
+    revision: 12
     configure:
       - args: ['@SOURCE_ROOT@/scripts/cargo-inject-patches.py', '@THIS_SOURCE_DIR@/Cargo.toml']
         isolate_network: false
@@ -1169,6 +1198,10 @@ packages:
         isolate_network: false
       - args: ['rm', '-v', '@THIS_COLLECT_DIR@/usr/.crates.toml']
       - args: ['rm', '-v', '@THIS_COLLECT_DIR@/usr/.crates2.json']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: ripgrep-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: usbutils
     labels: [aarch64, riscv64]
@@ -1230,7 +1263,7 @@ packages:
       - ncurses
       - readline
       - zlib
-    revision: 5
+    revision: 6
     configure:
       - args:
         - 'meson'
@@ -1362,6 +1395,10 @@ packages:
           DESTDIR: '@THIS_COLLECT_DIR@'
       - args: ['rm', '-rf', '@THIS_COLLECT_DIR@/usr/bin']
       - args: ['rm', '-rf', '@THIS_COLLECT_DIR@/usr/sbin']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: util-linux-libs-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: util-linux
     labels: [aarch64, riscv64]
@@ -1382,7 +1419,7 @@ packages:
       - systemd
       - util-linux-libs
       - zlib
-    revision: 8
+    revision: 9
     configure:
       - args:
         - 'meson'
@@ -1425,6 +1462,10 @@ packages:
       # Remove items installed by util-linux-libs
       - args: ['rm', '-r', '@THIS_COLLECT_DIR@/usr/include']
       - args: ['rm', '-r', '@THIS_COLLECT_DIR@/usr/lib']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: util-linux-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: which
     labels: [aarch64, riscv64]
@@ -1477,7 +1518,7 @@ packages:
       - lz4
       - openssl
       - zlib
-    revision: 10
+    revision: 11
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
       - args:
@@ -1493,6 +1534,10 @@ packages:
       - args: ['mkdir', '-pv', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sysinit.target.wants/']
       - args: ['cp', '-v', '@THIS_SOURCE_DIR@/xbps.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/']
       - args: ['ln', '-svn', '../xbps.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sysinit.target.wants/']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: xbps-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: kmscon
     labels: [aarch64, riscv64]
@@ -1623,7 +1668,7 @@ packages:
       - util-linux-libs
       - mlibc
       - pam
-    revision: 7
+    revision: 8
     configure:
       - args:
         - 'meson'
@@ -1757,3 +1802,7 @@ packages:
       - args: ['ln', '-sr', '@THIS_COLLECT_DIR@/usr/lib', '@THIS_COLLECT_DIR@/lib']
       - args: ['systemd-hwdb', '--usr', '-r', '@THIS_COLLECT_DIR@', 'update']
       - args: ['rm', '@THIS_COLLECT_DIR@/lib']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: systemd-dbg
+        include: ['/usr/lib/debug/**']
