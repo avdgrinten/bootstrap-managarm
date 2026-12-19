@@ -42,11 +42,12 @@ tools:
       - host-pkg-config
       - virtual: pkgconfig-for-host
         program_name: host-pkg-config
-    revision: 1
+    revision: 2
     configure:
       - args:
         - 'meson'
         - 'setup'
+        - '--buildtype=release'
         - '--native-file'
         - '@SOURCE_ROOT@/scripts/meson.native-file'
         - '--prefix=@PREFIX@'
@@ -162,7 +163,7 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 6
+    revision: 7
     configure:
       # Huge hack: coreutils does not compile the build-machine binary make-prime-list
       # using the build-machine compiler. Hence, build and invoke the binary manually here.
@@ -180,7 +181,7 @@ packages:
         - '--enable-no-install-program=kill,uptime'
         - '--enable-cross-guesses=risky'
         - '--with-included-regex'
-        - 'CFLAGS=-Wno-error'
+        - 'CFLAGS=-O2 -g -Wno-error'
     build:
       - args: ['make', '-j@PARALLELISM@']
       - args: ['make', 'install']
@@ -969,14 +970,14 @@ packages:
       - hwdata
       - systemd
       - zlib
-    revision: 9
+    revision: 10
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
     build:
       - args:
         - 'make'
         - 'PREFIX=/usr'
-        - 'CFLAGS=-DBYTE_ORDER=__BYTE_ORDER__ -fPIC'
+        - 'OPT=-O2 -DBYTE_ORDER=__BYTE_ORDER__ -fPIC'
         - 'SHARED=yes'
         - 'DNS=no'
         - 'CROSS_COMPILE=@OPTION:arch-triple@-'

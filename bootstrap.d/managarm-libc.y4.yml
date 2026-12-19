@@ -76,11 +76,12 @@ tools:
       git: 'https://github.com/vim/vim.git'
       tag: 'v9.0.0633'
       version: '9.0.0633'
+    revision: 2
     configure:
       - args: ['cp', '@THIS_SOURCE_DIR@/src/xxd/xxd.c', '@THIS_BUILD_DIR@/']
       - args: ['cp', '@THIS_SOURCE_DIR@/src/xxd/Makefile', '@THIS_BUILD_DIR@/']
     compile:
-      - args: ['make']
+      - args: ['make', 'CFLAGS=-O2']
     install:
       - args: ['mkdir', '-p', '@PREFIX@/bin/']
       - args: ['cp', '@THIS_BUILD_DIR@/xxd', '@PREFIX@/bin/']
@@ -99,10 +100,11 @@ tools:
       - host-xxd
       - virtual: pkgconfig-for-host
         program_name: host-pkg-config
-    revision: 2
+    revision: 3
     configure:
       - args:
         - 'meson'
+        - '--buildtype=release'
         - '--native-file'
         - '@SOURCE_ROOT@/scripts/meson.native-file'
         - '--prefix=@PREFIX@'

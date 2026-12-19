@@ -320,7 +320,7 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 11
+    revision: 12
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
       - args:
@@ -335,7 +335,7 @@ packages:
         - 'CC=@OPTION:arch-triple@-gcc'
         - 'AR=@OPTION:arch-triple@-ar rcu'
         - 'RANLIB=@OPTION:arch-triple@-ranlib'
-        - 'CFLAGS=-fPIC'
+        - 'MYCFLAGS=-fPIC'
         - '-j@PARALLELISM@'
       - args: ['make', 'install', 'INSTALL_TOP=@THIS_COLLECT_DIR@/usr']
         quiet: true

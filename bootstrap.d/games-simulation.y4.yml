@@ -9,11 +9,12 @@ tools:
   - name: host-openttd-compile-tools
     architecture: '@OPTION:arch@'
     from_source: openttd
-    revision: 2
+    revision: 3
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
         - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
         - '-DOPTION_TOOLS_ONLY=ON'
         - '@THIS_SOURCE_DIR@'

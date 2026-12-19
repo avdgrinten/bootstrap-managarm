@@ -82,13 +82,14 @@ packages:
       - system-gcc
     pkgs_required:
       - mlibc
-    revision: 14
+    revision: 15
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
     build:
       - args: ['make', '-j@PARALLELISM@']
         environ:
           CC: "@OPTION:arch-triple@-gcc"
+          CFLAGS: '-O2 -g -Wall -Wextra -std=c99 -pedantic -Wwrite-strings'
       - args: ['mkdir', '-pv', '@THIS_COLLECT_DIR@/usr/bin']
       - args: ['mkdir', '-pv', '@THIS_COLLECT_DIR@/usr/share/man/man1']
       - args: ['cp', '-v', '@THIS_BUILD_DIR@/src/nyancat', '@THIS_COLLECT_DIR@/usr/bin']

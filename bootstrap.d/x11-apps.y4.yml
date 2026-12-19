@@ -635,14 +635,14 @@ packages:
     pkgs_required:
       - mlibc
       - mesa
-    revision: 13
+    revision: 14
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
         - '--host=@OPTION:arch-triple@'
         - '--prefix=/usr'
         environ:
-          CFLAGS: '-O0 -g -Wall -Wextra -std=c99 -fcommon'
+          CFLAGS: '-O2 -g -Wall -Wextra -std=c99 -fcommon'
           PKG_CONFIG_SYSROOT_DIR: '@BUILD_ROOT@/system-root'
           PKG_CONFIG_LIBDIR: '@BUILD_ROOT@/system-root/usr/lib/pkgconfig:@BUILD_ROOT@/system-root/usr/share/pkgconfig'
     build:

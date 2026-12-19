@@ -172,14 +172,14 @@ packages:
       - libiconv
       - libogg
       - nasm
-    revision: 5
+    revision: 6
     configure:
       - args:
         - 'cmake'
         - '-GNinja'
         - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
         - '-DCMAKE_INSTALL_PREFIX=/usr'
-        - '-DCMAKE_BUILD_TYPE=Debug'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
         - '-DWITH_ASM=ON'
         - '-DBUILD_SHARED_LIBS=ON'
         - '-DINSTALL_MANPAGES=OFF'
