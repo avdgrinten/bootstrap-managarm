@@ -816,7 +816,7 @@ packages:
       - libxt
       - libxmu
       - libxpm
-    revision: 4
+    revision: 5
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -830,6 +830,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: libxaw-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: libxcb
     labels: [aarch64, riscv64]
@@ -868,7 +872,7 @@ packages:
       - libxau
       - libxdmcp
       - xcb-proto
-    revision: 4
+    revision: 5
     configure:
       - args: ['sed', '-i', "s/pthread-stubs//", '@THIS_SOURCE_DIR@/configure']
       - args:
@@ -887,6 +891,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: libxcb-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: libxcomposite
     architecture: '@OPTION:arch@'
@@ -1298,7 +1306,7 @@ packages:
       - libxtrans
       - libxext
       - libxfixes
-    revision: 4
+    revision: 5
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -1313,6 +1321,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: libxi-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: libxinerama
     labels: [aarch64, riscv64]
@@ -1388,7 +1400,7 @@ packages:
       - libxcb
       - libxml
       - xkeyboard-config
-    revision: 3
+    revision: 4
     configure:
       - args:
         - 'meson'
@@ -1408,6 +1420,10 @@ packages:
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
         quiet: true
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: libxkbcommon-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: libxkbfile
     labels: [aarch64, riscv64]
@@ -1818,7 +1834,7 @@ packages:
       - libxtrans
       - libsm
       - libice
-    revision: 4
+    revision: 5
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -1834,6 +1850,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: libxt-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: libxtrans
     labels: [aarch64, riscv64]
