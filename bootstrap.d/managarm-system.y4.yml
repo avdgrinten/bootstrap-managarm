@@ -141,7 +141,7 @@ packages:
       - libsmarter
       - uacpi
       - mlibc-headers
-    revision: 3
+    revision: 4
     configure:
       - args: |
           sed -e 's|_BUILD_ROOT_|@BUILD_ROOT@|' @SOURCE_ROOT@/scripts/meson-kernel-@OPTION:arch-triple@.cross-file \
@@ -166,6 +166,9 @@ packages:
           DESTDIR: '@THIS_COLLECT_DIR@'
         quiet: true
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: managarm-kernel-dbg
+        include: ['/usr/lib/debug/**']
     tasks:
     - name: clang-tidy
       args:
@@ -357,7 +360,7 @@ packages:
       - !managarm::arch_dep
         arch: [x86_64]
         item: nvidia-open
-    revision: 4
+    revision: 5
     configure:
       - args: |
           sed -e 's|_BUILD_ROOT_|@BUILD_ROOT@|' -e 's|_SYSROOT_DIR_|@SYSROOT_DIR@|' @SOURCE_ROOT@/scripts/meson-clang-@OPTION:arch-triple@.cross-file \
@@ -397,6 +400,9 @@ packages:
       - args: ['ln', '-svn', '../runsvr-kvmserver.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sysinit.target.wants/']
       - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/ci-boot.target.wants']
       - args: ['ln', '-svn', '../ci-boot.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/ci-boot.target.wants/']
+    subpackages:
+      - name: managarm-system-dbg
+        include: ['/usr/lib/debug/**']
     tasks:
     - name: clang-tidy
       args:

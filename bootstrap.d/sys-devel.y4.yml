@@ -419,7 +419,7 @@ packages:
       - mpfr
       - mpc
       - zlib
-    revision: 12
+    revision: 13
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -455,6 +455,8 @@ packages:
         include: ['/usr/lib*/libgcc_s.so*', '/usr/lib/gcc/*-managarm/14.2.0/libgcc*']
       - name: libstdc++
         include: ['/usr/include/**', '/usr/lib*/libstdc++*', '/usr/lib*/libsupc++.a', '/usr/share/gcc-14.2.0/**']
+      - name: gcc-dbg
+        include: ['/usr/lib/debug/**']
     scripts:
       post_install:
         # libgcc_s.so.1 and libstdc++.so.6 are part of the initrd; libgcc and libstdc++ inherit this script.

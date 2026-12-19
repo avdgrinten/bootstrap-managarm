@@ -280,7 +280,7 @@ packages:
       - bragi
       - frigg
       - libsmarter
-    revision: 2
+    revision: 3
     configure:
       - args: ['ln', '-sf', '@SYSROOT_DIR@/usr/src/libdrm-headers', '@THIS_SOURCE_DIR@/subprojects/']
       - args:
@@ -306,6 +306,9 @@ packages:
         # quiet: true
       - args: ['ln', '-sf', 'crt0.o', '@THIS_COLLECT_DIR@/usr/lib/crt1.o']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: mlibc-dbg
+        include: ['/usr/lib/debug/**']
     tasks:
       - name: clang-tidy
         tools_required:
