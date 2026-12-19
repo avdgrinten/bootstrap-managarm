@@ -824,7 +824,7 @@ packages:
       - groff
       - less
       - libiconv
-    revision: 15
+    revision: 16
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -843,6 +843,10 @@ packages:
       - args: ['make', 'install']
         environ:
           DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: man-db-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: man-pages-posix
     labels: [aarch64, riscv64]
@@ -1093,7 +1097,7 @@ packages:
       - libiconv
       - libintl
       - pam
-    revision: 10
+    revision: 11
     configure:
       - args:
         - '@THIS_SOURCE_DIR@/configure'
@@ -1147,6 +1151,10 @@ packages:
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/useradd', '@THIS_COLLECT_DIR@/etc/pam.d/']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/userdel', '@THIS_COLLECT_DIR@/etc/pam.d/']
       - args: ['cp', '@SOURCE_ROOT@/extrafiles/pam.d/usermod', '@THIS_COLLECT_DIR@/etc/pam.d/']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: shadow-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: ripgrep
     architecture: '@OPTION:arch@'
@@ -1497,7 +1505,7 @@ packages:
       - lz4
       - openssl
       - zlib
-    revision: 10
+    revision: 11
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
       - args:
@@ -1513,6 +1521,10 @@ packages:
       - args: ['mkdir', '-pv', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sysinit.target.wants/']
       - args: ['cp', '-v', '@THIS_SOURCE_DIR@/xbps.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/']
       - args: ['ln', '-svn', '../xbps.service', '@THIS_COLLECT_DIR@/usr/lib/systemd/system/sysinit.target.wants/']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: xbps-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: kmscon
     labels: [aarch64, riscv64]
