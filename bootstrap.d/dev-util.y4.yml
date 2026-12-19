@@ -575,8 +575,8 @@ packages:
     source:
       subdir: 'ports'
       git: 'https://github.com/KhronosGroup/Vulkan-Tools.git'
-      tag: 'v1.3.269'
-      version: '1.3.269'
+      tag: 'v1.4.371'
+      version: '1.4.371'
     tools_required:
       - system-gcc
       - wayland-scanner

@@ -1,137 +1,121 @@
-From 9024620e3e6c693d50ab1e2d46ed9f1d507674a1 Mon Sep 17 00:00:00 2001
+From 55232e1f808a9a1168051710cf96139078ec4d2b Mon Sep 17 00:00:00 2001
 From: no92 <no92.mail@gmail.com>
 Date: Wed, 8 Jul 2026 20:30:19 +0200
 Subject: [PATCH] Add managarm support
 
 ---
- cube/CMakeLists.txt     | 10 +++++-----
- cube/cube.cpp           |  2 +-
- icd/CMakeLists.txt      |  2 +-
- vulkaninfo/vulkaninfo.h | 10 +++++-----
- 4 files changed, 12 insertions(+), 12 deletions(-)
+ cube/CMakeLists.txt | 14 +++++++-------
+ cube/cube.c         |  2 +-
+ cube/cube.cpp       |  2 +-
+ icd/CMakeLists.txt  |  2 +-
+ 4 files changed, 10 insertions(+), 10 deletions(-)
 
 diff --git a/cube/CMakeLists.txt b/cube/CMakeLists.txt
-index 8ab409e..64f8879 100644
+index f2e35c9..84398af 100644
 --- a/cube/CMakeLists.txt
 +++ b/cube/CMakeLists.txt
-@@ -15,7 +15,7 @@
- # limitations under the License.
- # ~~~
+@@ -114,7 +114,7 @@ endif()
  
--if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
-+if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|managarm")
+ option(BUILD_WSI_DISPLAY_SUPPORT "Build DISPLAY WSI support" ${WSI_DISPLAY_DEFAULT_SETTING})
+ 
+-if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
      option(BUILD_WSI_XCB_SUPPORT "Build XCB WSI support" ON)
      option(BUILD_WSI_XLIB_SUPPORT "Build Xlib WSI support" ON)
      option(BUILD_WSI_WAYLAND_SUPPORT "Build Wayland WSI support" ON)
-@@ -95,7 +95,7 @@ elseif(ANDROID)
-     add_definitions(-DVK_USE_PLATFORM_ANDROID_KHR)
+@@ -218,7 +218,7 @@ elseif(ANDROID)
+     list(APPEND ENABLED_CUBE_PLATFORMS VK_USE_PLATFORM_ANDROID_KHR)
  elseif(APPLE)
-     add_definitions(-DVK_USE_PLATFORM_METAL_EXT)
--elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
-+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|managarm")
-     if(NOT CUBE_WSI_SELECTION)
-         set(CUBE_WSI_SELECTION "XCB")
+     list(APPEND ENABLED_CUBE_PLATFORMS VK_USE_PLATFORM_METAL_EXT)
+-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
+     if(BUILD_WSI_XCB_SUPPORT)
+         list(APPEND ENABLED_CUBE_PLATFORMS VK_USE_PLATFORM_XCB_KHR)
      endif()
-@@ -179,7 +179,7 @@ elseif (ANDROID)
+@@ -269,7 +269,7 @@ endif()
+ # a missing dependency on libpthread. While newer Ubuntu versions use a glibc version where libpthread
+ # is integrated into libc, older ubuntu's do not so we need to link threads directly in order for
+ # validation layers to be loadable.
+-if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
+     find_package(Threads REQUIRED)
+ endif()
+ 
+@@ -285,7 +285,7 @@ elseif (ANDROID)
+ 
      add_subdirectory(android)
  
-     target_link_libraries(vkcube PRIVATE Vulkan::Headers)
--elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
-+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|managarm")
+-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
      add_executable(vkcube)
      target_sources(vkcube PRIVATE
          cube.c
-@@ -241,7 +241,7 @@ endif()
+@@ -344,7 +344,7 @@ elseif(APPLE)
+     set_target_properties(vkcube PROPERTIES
+         INSTALL_RPATH @executable_path/../Frameworks
+     )
+-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
+     install(TARGETS vkcube)
+     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/vkcube.desktop
+             DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
+@@ -364,7 +364,7 @@ endif()
  
  if(APPLE)
-     include(macOS/cubepp/cubepp.cmake)
--elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
-+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|managarm")
+     add_subdirectory(macOS/cubepp)
+-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
      add_executable(vkcubepp
                     cube.cpp
                     ${PROJECT_SOURCE_DIR}/cube/cube.vert
-@@ -284,7 +284,7 @@ endif()
- # ----------------------------------------------------------------------------
- # vkcube-wayland
+@@ -414,7 +414,7 @@ if(APPLE)
+     )
+ else()
+     install(TARGETS vkcubepp)
+-    if(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++    if(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
+         install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/vkcubepp.desktop
+                 DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
  
--if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
-+if (CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|managarm")
-     if(BUILD_WSI_WAYLAND_SUPPORT AND EXISTS ${WAYLAND_PROTOCOLS_PATH}/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml)
-         add_executable(vkcube-wayland)
+diff --git a/cube/cube.c b/cube/cube.c
+index a42f633..0fbb9cd 100644
+--- a/cube/cube.c
++++ b/cube/cube.c
+@@ -5113,7 +5113,7 @@ void android_main(struct android_app *app) {
+         }
+     }
+ }
+-#elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__GNU__)
++#elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__GNU__) || defined(__managarm__)
+ int main(int argc, char **argv) {
+     struct demo demo;
  
 diff --git a/cube/cube.cpp b/cube/cube.cpp
-index 6674825..03fcb24 100644
+index b12507c..c3979a2 100644
 --- a/cube/cube.cpp
 +++ b/cube/cube.cpp
-@@ -3385,7 +3385,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR pCmdLine,
-     return static_cast<int>(msg.wParam);
+@@ -4155,7 +4155,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR pCmdLine,
  }
  
--#elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__)
-+#elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__managarm__)
+ #elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__GNU__) || \
+-    defined(__Fuchsia__)
++    defined(__Fuchsia__) || defined(__managarm__)
  
- int main(int argc, char **argv) {
-     Demo demo;
+ template <WsiPlatform WSI_PLATFORM>
+ void Demo::execute() {
 diff --git a/icd/CMakeLists.txt b/icd/CMakeLists.txt
-index 52ec92f..31d4a60 100644
+index a66d9c9..adb3318 100644
 --- a/icd/CMakeLists.txt
 +++ b/icd/CMakeLists.txt
-@@ -33,7 +33,7 @@ elseif(APPLE)
-     add_definitions(-DVK_USE_PLATFORM_MACOS_MVK)
+@@ -38,7 +38,7 @@ elseif(APPLE)
+     endif()
  elseif(BUILD_MOCK_ANDROID_SUPPORT)
      add_definitions(-DVK_USE_PLATFORM_ANDROID_KHR)
--elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
-+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|managarm")
+-elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU")
++elseif(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD|GNU|managarm")
      if(BUILD_WSI_XCB_SUPPORT)
          add_definitions(-DVK_USE_PLATFORM_XCB_KHR -DVK_USE_PLATFORM_XCB_KHX)
      endif()
-diff --git a/vulkaninfo/vulkaninfo.h b/vulkaninfo/vulkaninfo.h
-index 1390863..ae7f453 100644
---- a/vulkaninfo/vulkaninfo.h
-+++ b/vulkaninfo/vulkaninfo.h
-@@ -67,7 +67,7 @@
- #endif
- #endif  // _WIN32
- 
--#if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__)
-+#if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__managarm__)
- #include <dlfcn.h>
- #endif
- 
-@@ -252,7 +252,7 @@ auto GetVector(const char *func_name, F &&f, Ts &&...ts) -> std::vector<T> {
- // ----------- Instance Setup ------- //
- struct VkDll {
-     VkResult Initialize() {
--#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__)
-+#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__managarm__)
-         library = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
-         if (!library) library = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
- #elif defined(_WIN32)
-@@ -264,7 +264,7 @@ struct VkDll {
-         return VK_SUCCESS;
-     }
-     void Close() {
--#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__)
-+#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__managarm__)
-         dlclose(library);
- #elif defined(_WIN32)
-         FreeLibrary(library);
-@@ -433,13 +433,13 @@ struct VkDll {
-   private:
-     template <typename T>
-     void Load(T &func_dest, const char *func_name) {
--#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__)
-+#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__managarm__)
-         func_dest = reinterpret_cast<T>(dlsym(library, func_name));
- #elif defined(_WIN32)
-         func_dest = reinterpret_cast<T>(GetProcAddress(library, func_name));
- #endif
-     }
--#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__)
-+#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__QNX__) || defined(__managarm__)
-     void *library;
- #elif defined(_WIN32)
-     HMODULE library;
 -- 
-2.54.0
+2.47.3
 
