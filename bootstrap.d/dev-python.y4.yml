@@ -662,7 +662,7 @@ packages:
     pkgs_required:
       - mlibc
       - python
-    revision: 4
+    revision: 5
     configure:
       # python modules do not seem to support out-of-tree builds, so we just copy
       # the source tree into the build directory instead.
@@ -671,6 +671,10 @@ packages:
       - args: ['python3', '-m', 'gpep517', 'install-from-source', '--destdir', '@THIS_COLLECT_DIR@', '--optimize', 'all', '--prefix', '/usr', '--sysroot', '@SYSROOT_DIR@', '--interpreter', '/usr/bin/env python3']
         environ:
           CC: '@OPTION:arch-triple@-gcc'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: python-regex-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: python-rpds-py
     architecture: '@OPTION:arch@'
