@@ -1172,11 +1172,12 @@ packages:
       version: '14.1.1'
     tools_required:
       - host-cargo
+      - system-gcc
     sources_required:
       - rust-patched-libs
     pkgs_required:
       - mlibc
-    revision: 11
+    revision: 12
     configure:
       - args: ['@SOURCE_ROOT@/scripts/cargo-inject-patches.py', '@THIS_SOURCE_DIR@/Cargo.toml']
         isolate_network: false
@@ -1197,6 +1198,10 @@ packages:
         isolate_network: false
       - args: ['rm', '-v', '@THIS_COLLECT_DIR@/usr/.crates.toml']
       - args: ['rm', '-v', '@THIS_COLLECT_DIR@/usr/.crates2.json']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: ripgrep-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: usbutils
     labels: [aarch64, riscv64]
