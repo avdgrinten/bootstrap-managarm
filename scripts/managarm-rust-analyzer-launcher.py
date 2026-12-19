@@ -15,6 +15,7 @@
 
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -32,7 +33,7 @@ def fail(message):
 
 def xbstrap_lsp(config, program):
     return [
-        config["xbstrap"],
+        *config["xbstrap"],
         "-C",
         config["build_dir"],
         "lsp",
@@ -136,6 +137,7 @@ def parse_args(argv):
         else:
             passthrough.append(arg)
     config["build_dir"] = build_dir or config["build_dir"]
+    config["xbstrap"] = shlex.split(config["xbstrap"])
 
     if not config["build_dir"]:
         fail("no build directory given (pass it as an argument or set MANAGARM_BUILD_DIR)")
