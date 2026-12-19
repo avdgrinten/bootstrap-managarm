@@ -133,16 +133,23 @@ packages:
     source:
       subdir: 'ports'
       git: 'https://github.com/LWJGL/lwjgl3.git'
-      tag: '3.3.3'
-      version: '3.3.3'
+      tag: '3.4.3'
+      version: '3.4.3'
     tools_required:
       - system-gcc
-      - host-openjdk
+      # LWJGL 3.4 passes javac flags that need JDK 21 or newer.
+      - host-openjdk25
     pkgs_required:
       - mlibc
+      - freetype
       - glfw
       - libffi
+      # The VMA binding is C++.
+      - libstdc++
       - openal-soft
+      - sdl3
+      - shaderc
+      - spirv-cross
     revision: 1
     configure:
       # Like LWJGL 2, the build writes into the source tree.
@@ -151,50 +158,48 @@ packages:
       # Fetches the Kotlin compiler, then generates and compiles the Java bindings.
       - args: |
           ant \
-              -Dbinding.assimp=false -Dbinding.bgfx=false -Dbinding.cuda=false -Dbinding.fmod=false \
+              -Dbinding.assimp=false -Dbinding.bgfx=false -Dbinding.fmod=false \
               -Dbinding.harfbuzz=false -Dbinding.hwloc=false -Dbinding.jawt=false \
-              -Dbinding.ktx=false -Dbinding.libdivide=false -Dbinding.llvm=false \
-              -Dbinding.lmdb=false -Dbinding.lz4=false -Dbinding.meow=false \
-              -Dbinding.meshoptimizer=false -Dbinding.nanovg=false -Dbinding.nfd=false \
-              -Dbinding.nuklear=false -Dbinding.odbc=false -Dbinding.opencl=false \
-              -Dbinding.openvr=false -Dbinding.openxr=false -Dbinding.opus=false \
-              -Dbinding.ovr=false -Dbinding.par=false -Dbinding.remotery=false \
-              -Dbinding.rpmalloc=false -Dbinding.shaderc=false -Dbinding.spvc=false \
-              -Dbinding.sse=false -Dbinding.tinyexr=false -Dbinding.tootle=false \
-              -Dbinding.vma=false -Dbinding.xxhash=false -Dbinding.yoga=false -Dbinding.zstd=false \
+              -Dbinding.ktx=false -Dbinding.llvm=false -Dbinding.lmdb=false -Dbinding.lz4=false \
+              -Dbinding.meshoptimizer=false -Dbinding.mimalloc=false -Dbinding.msdfgen=false \
+              -Dbinding.nanovg=false -Dbinding.nfd=false -Dbinding.nuklear=false \
+              -Dbinding.odbc=false -Dbinding.opencl=false -Dbinding.openxr=false \
+              -Dbinding.opus=false -Dbinding.par=false -Dbinding.remotery=false \
+              -Dbinding.renderdoc=false -Dbinding.rpmalloc=false -Dbinding.spng=false \
+              -Dbinding.tinyexr=false -Dbinding.xxhash=false -Dbinding.yoga=false \
+              -Dbinding.zstd=false \
               compile-templates compile
         environ:
-          JAVA_HOME: '@BUILD_ROOT@/tools/host-openjdk'
+          JAVA_HOME: '@BUILD_ROOT@/tools/host-openjdk25'
         isolate_network: false
       # Offline, so that LWJGL does not download its prebuilt glibc binaries of GLFW, OpenAL etc.
       - args: |
           ant \
-              -Dbinding.assimp=false -Dbinding.bgfx=false -Dbinding.cuda=false -Dbinding.fmod=false \
+              -Dbinding.assimp=false -Dbinding.bgfx=false -Dbinding.fmod=false \
               -Dbinding.harfbuzz=false -Dbinding.hwloc=false -Dbinding.jawt=false \
-              -Dbinding.ktx=false -Dbinding.libdivide=false -Dbinding.llvm=false \
-              -Dbinding.lmdb=false -Dbinding.lz4=false -Dbinding.meow=false \
-              -Dbinding.meshoptimizer=false -Dbinding.nanovg=false -Dbinding.nfd=false \
-              -Dbinding.nuklear=false -Dbinding.odbc=false -Dbinding.opencl=false \
-              -Dbinding.openvr=false -Dbinding.openxr=false -Dbinding.opus=false \
-              -Dbinding.ovr=false -Dbinding.par=false -Dbinding.remotery=false \
-              -Dbinding.rpmalloc=false -Dbinding.shaderc=false -Dbinding.spvc=false \
-              -Dbinding.sse=false -Dbinding.tinyexr=false -Dbinding.tootle=false \
-              -Dbinding.vma=false -Dbinding.xxhash=false -Dbinding.yoga=false -Dbinding.zstd=false \
+              -Dbinding.ktx=false -Dbinding.llvm=false -Dbinding.lmdb=false -Dbinding.lz4=false \
+              -Dbinding.meshoptimizer=false -Dbinding.mimalloc=false -Dbinding.msdfgen=false \
+              -Dbinding.nanovg=false -Dbinding.nfd=false -Dbinding.nuklear=false \
+              -Dbinding.odbc=false -Dbinding.opencl=false -Dbinding.openxr=false \
+              -Dbinding.opus=false -Dbinding.par=false -Dbinding.remotery=false \
+              -Dbinding.renderdoc=false -Dbinding.rpmalloc=false -Dbinding.spng=false \
+              -Dbinding.tinyexr=false -Dbinding.xxhash=false -Dbinding.yoga=false \
+              -Dbinding.zstd=false \
               -Dbuild.offline=true -Dgcc.prefix=@OPTION:arch-triple@- compile-native
         environ:
-          JAVA_HOME: '@BUILD_ROOT@/tools/host-openjdk'
+          JAVA_HOME: '@BUILD_ROOT@/tools/host-openjdk25'
       - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/share/lwjgl3']
       - args: |
           set -e
-          for module in core egl freetype glfw jemalloc openal opengl opengles stb tinyfd vulkan; do
+          for module in core egl freetype glfw jemalloc openal opengl opengles sdl shaderc spvc stb tinyfd vma vulkan; do
               if [ $module = core ]; then name=lwjgl; else name=lwjgl-$module; fi
               # org.lwjgl.Version reads the version from lwjgl.jar's manifest.
-              printf '%s\n' 'Specification-Version: 3.3.3' 'Implementation-Title: '$name \
+              printf '%s\n' 'Specification-Version: 3.4.3' 'Implementation-Title: '$name \
                   'Implementation-Version: managarm' 'Implementation-Vendor: lwjgl.org' 'Multi-Release: true' > manifest.txt
-              @BUILD_ROOT@/tools/host-openjdk/bin/jar --create --file @THIS_COLLECT_DIR@/usr/share/lwjgl3/$name.jar \
+              @BUILD_ROOT@/tools/host-openjdk25/bin/jar --create --file @THIS_COLLECT_DIR@/usr/share/lwjgl3/$name.jar \
                   --manifest manifest.txt -C bin/classes/lwjgl/$module .
           done
-          for lib in lwjgl lwjgl_opengl lwjgl_opengles lwjgl_stb lwjgl_tinyfd; do
+          for lib in lwjgl lwjgl_opengl lwjgl_opengles lwjgl_stb lwjgl_tinyfd lwjgl_vma; do
               find bin/libs/native/linux/x64 -name lib$lib.so -exec cp {} @THIS_COLLECT_DIR@/usr/share/lwjgl3/ \;
           done
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']

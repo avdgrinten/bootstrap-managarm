@@ -1,7 +1,7 @@
-From 225199b2028e41fba9be20ef86021f9260f4c8cf Mon Sep 17 00:00:00 2001
+From ee068a73c1e694f29b17e3d86c7d3332b239655a Mon Sep 17 00:00:00 2001
 From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
 Date: Fri, 18 Dec 2026 11:17:28 +0100
-Subject: [PATCH 5/6] Use mlibc's gettid() on Managarm
+Subject: [PATCH 5/5] Use mlibc's gettid() on Managarm
 
 Assisted-by: Claude Code (Opus 5.5)
 ---
@@ -10,7 +10,7 @@ Assisted-by: Claude Code (Opus 5.5)
  2 files changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/modules/lwjgl/core/src/generated/c/linux/org_lwjgl_system_linux_UNISTD.c b/modules/lwjgl/core/src/generated/c/linux/org_lwjgl_system_linux_UNISTD.c
-index c141071..4012f38 100644
+index b09610a3..5efc3fa7 100644
 --- a/modules/lwjgl/core/src/generated/c/linux/org_lwjgl_system_linux_UNISTD.c
 +++ b/modules/lwjgl/core/src/generated/c/linux/org_lwjgl_system_linux_UNISTD.c
 @@ -7,6 +7,7 @@
@@ -30,7 +30,7 @@ index c141071..4012f38 100644
  EXTERN_C_ENTER
  
 diff --git a/modules/lwjgl/core/src/templates/kotlin/core/linux/templates/unistd.kt b/modules/lwjgl/core/src/templates/kotlin/core/linux/templates/unistd.kt
-index 605eba0..a745fe0 100644
+index cdaa4ab0..f7405145 100644
 --- a/modules/lwjgl/core/src/templates/kotlin/core/linux/templates/unistd.kt
 +++ b/modules/lwjgl/core/src/templates/kotlin/core/linux/templates/unistd.kt
 @@ -13,13 +13,15 @@ val unistd = "UNISTD".nativeClass(Module.CORE_LINUX, nativeSubPath = "linux") {
@@ -48,8 +48,8 @@ index 605eba0..a745fe0 100644
 +#define gettid() ((pid_t)syscall(SYS_gettid))
 +#endif""")
  
-     documentation = "Native bindings to &lt;unistd.h&gt;."
- 
+     EnumConstant(
+         "_SC_OPEN_MAX".enum("4"),
 -- 
 2.47.3
 
