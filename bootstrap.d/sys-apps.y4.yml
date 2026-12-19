@@ -1258,7 +1258,7 @@ packages:
       - ncurses
       - readline
       - zlib
-    revision: 5
+    revision: 6
     configure:
       - args:
         - 'meson'
@@ -1390,6 +1390,10 @@ packages:
           DESTDIR: '@THIS_COLLECT_DIR@'
       - args: ['rm', '-rf', '@THIS_COLLECT_DIR@/usr/bin']
       - args: ['rm', '-rf', '@THIS_COLLECT_DIR@/usr/sbin']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: util-linux-libs-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: util-linux
     labels: [aarch64, riscv64]
@@ -1410,7 +1414,7 @@ packages:
       - systemd
       - util-linux-libs
       - zlib
-    revision: 8
+    revision: 9
     configure:
       - args:
         - 'meson'
@@ -1453,6 +1457,10 @@ packages:
       # Remove items installed by util-linux-libs
       - args: ['rm', '-r', '@THIS_COLLECT_DIR@/usr/include']
       - args: ['rm', '-r', '@THIS_COLLECT_DIR@/usr/lib']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: util-linux-dbg
+        include: ['/usr/lib/debug/**']
 
   - name: which
     labels: [aarch64, riscv64]
