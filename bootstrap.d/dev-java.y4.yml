@@ -23,6 +23,18 @@ tools:
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/jdk8u472-b08', '@PREFIX@']
 
+  - name: host-openjdk25
+    architecture: '@OPTION:arch@'
+    source:
+      subdir: 'ports'
+      url: 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz'
+      format: 'tar.gz'
+      checksum: 'blake2b:3b017b9bd3c09ce1150a41a21f75a948e5a6ec6b539ff247b984e54c3cbfd4e0b79e90a0a234eb44e28f0bbf393ee0633cac748733c3c27d4f3483f6f0476c96'
+      version: '25.0.5.1.2'
+    revision: 1
+    configure:
+      - args: ['cp', '-r', '@THIS_SOURCE_DIR@/jdk-25.0.5.1+2', '@PREFIX@']
+
 packages:
   - name: lwjgl2
     architecture: '@OPTION:arch@'
@@ -44,24 +56,108 @@ packages:
     pkgs_required:
       - mlibc
       - libxcursor
-      - openjdk17
+      - openal-soft
+      - openjdk25
       - xrandr
-    revision: 4
+    revision: 5
     configure:
       # lwjgl does not seem to support out-of-tree builds, so we just copy
       # the source tree into the build directory instead
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
     build:
       - args: |
-          JAVA_HOME=@BUILD_ROOT@/tools/host-openjdk8/ ant -DCC=@OPTION:arch-triple@-gcc -Dhwplatform=x86_64 -Dlwjgl.platform.linux=false -Dlwjgl.platform.managarm=true -Dsysroot=@SYSROOT_DIR@ -Dcross.java.home="/usr/lib/jvm/java-17/"
+          JAVA_HOME=@BUILD_ROOT@/tools/host-openjdk8/ ant -DCC=@OPTION:arch-triple@-gcc -Dhwplatform=x86_64 -Dlwjgl.platform.linux=false -Dlwjgl.platform.managarm=true -Dsysroot=@SYSROOT_DIR@ -Dcross.java.home="/usr/lib/jvm/java-25/"
       - args: [mkdir, '-p', '@THIS_COLLECT_DIR@/usr/share/lwjgl']
       - args: |
           cp -r libs/*.jar @THIS_COLLECT_DIR@/usr/share/lwjgl
       - args: |
           cp -r libs/managarm/* @THIS_COLLECT_DIR@/usr/share/lwjgl
+      # LWJGL 2 looks for libopenal64.so next to its own native libraries first.
+      - args: ['ln', '-sf', '/usr/lib/libopenal.so.1', '@THIS_COLLECT_DIR@/usr/share/lwjgl/libopenal64.so']
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: lwjgl2-dbg
+        include: ['/usr/lib/debug/**']
+
+  - name: lwjgl3
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: The Lightweight Java Game Library, version 3
+      description: The Lightweight Java Game Library, version 3
+      spdx: 'BSD-3-Clause'
+      website: 'https://www.lwjgl.org/'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['dev-java']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/LWJGL/lwjgl3.git'
+      tag: '3.3.3'
+      version: '3.3.3'
+    tools_required:
+      - system-gcc
+      - host-openjdk
+    pkgs_required:
+      - mlibc
+      - glfw
+      - libffi
+      - openal-soft
+    revision: 1
+    configure:
+      # Like LWJGL 2, the build writes into the source tree.
+      - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
+    build:
+      # Fetches the Kotlin compiler, then generates and compiles the Java bindings.
+      - args: |
+          ant \
+              -Dbinding.assimp=false -Dbinding.bgfx=false -Dbinding.cuda=false -Dbinding.fmod=false \
+              -Dbinding.harfbuzz=false -Dbinding.hwloc=false -Dbinding.jawt=false \
+              -Dbinding.ktx=false -Dbinding.libdivide=false -Dbinding.llvm=false \
+              -Dbinding.lmdb=false -Dbinding.lz4=false -Dbinding.meow=false \
+              -Dbinding.meshoptimizer=false -Dbinding.nanovg=false -Dbinding.nfd=false \
+              -Dbinding.nuklear=false -Dbinding.odbc=false -Dbinding.opencl=false \
+              -Dbinding.openvr=false -Dbinding.openxr=false -Dbinding.opus=false \
+              -Dbinding.ovr=false -Dbinding.par=false -Dbinding.remotery=false \
+              -Dbinding.rpmalloc=false -Dbinding.shaderc=false -Dbinding.spvc=false \
+              -Dbinding.sse=false -Dbinding.tinyexr=false -Dbinding.tootle=false \
+              -Dbinding.vma=false -Dbinding.xxhash=false -Dbinding.yoga=false -Dbinding.zstd=false \
+              compile-templates compile
+        environ:
+          JAVA_HOME: '@BUILD_ROOT@/tools/host-openjdk'
+        isolate_network: false
+      # Offline, so that LWJGL does not download its prebuilt glibc binaries of GLFW, OpenAL etc.
+      - args: |
+          ant \
+              -Dbinding.assimp=false -Dbinding.bgfx=false -Dbinding.cuda=false -Dbinding.fmod=false \
+              -Dbinding.harfbuzz=false -Dbinding.hwloc=false -Dbinding.jawt=false \
+              -Dbinding.ktx=false -Dbinding.libdivide=false -Dbinding.llvm=false \
+              -Dbinding.lmdb=false -Dbinding.lz4=false -Dbinding.meow=false \
+              -Dbinding.meshoptimizer=false -Dbinding.nanovg=false -Dbinding.nfd=false \
+              -Dbinding.nuklear=false -Dbinding.odbc=false -Dbinding.opencl=false \
+              -Dbinding.openvr=false -Dbinding.openxr=false -Dbinding.opus=false \
+              -Dbinding.ovr=false -Dbinding.par=false -Dbinding.remotery=false \
+              -Dbinding.rpmalloc=false -Dbinding.shaderc=false -Dbinding.spvc=false \
+              -Dbinding.sse=false -Dbinding.tinyexr=false -Dbinding.tootle=false \
+              -Dbinding.vma=false -Dbinding.xxhash=false -Dbinding.yoga=false -Dbinding.zstd=false \
+              -Dbuild.offline=true -Dgcc.prefix=@OPTION:arch-triple@- compile-native
+        environ:
+          JAVA_HOME: '@BUILD_ROOT@/tools/host-openjdk'
+      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/share/lwjgl3']
+      - args: |
+          set -e
+          for module in core egl freetype glfw jemalloc openal opengl opengles stb tinyfd vulkan; do
+              if [ $module = core ]; then name=lwjgl; else name=lwjgl-$module; fi
+              # org.lwjgl.Version reads the version from lwjgl.jar's manifest.
+              printf '%s\n' 'Specification-Version: 3.3.3' 'Implementation-Title: '$name \
+                  'Implementation-Version: managarm' 'Implementation-Vendor: lwjgl.org' 'Multi-Release: true' > manifest.txt
+              @BUILD_ROOT@/tools/host-openjdk/bin/jar --create --file @THIS_COLLECT_DIR@/usr/share/lwjgl3/$name.jar \
+                  --manifest manifest.txt -C bin/classes/lwjgl/$module .
+          done
+          for lib in lwjgl lwjgl_opengl lwjgl_opengles lwjgl_stb lwjgl_tinyfd; do
+              find bin/libs/native/linux/x64 -name lib$lib.so -exec cp {} @THIS_COLLECT_DIR@/usr/share/lwjgl3/ \;
+          done
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: lwjgl3-dbg
         include: ['/usr/lib/debug/**']
 
   - name: openjdk17
@@ -143,4 +239,85 @@ packages:
       - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
     subpackages:
       - name: openjdk17-dbg
+        include: ['/usr/lib/debug/**']
+
+  - name: openjdk25
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Open source implementation of the Java programming language
+      description: Open source implementation of the Java programming language
+      spdx: 'GPL-2-with-classpath-exception'
+      website: 'https://openjdk.org'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['dev-java']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/openjdk/jdk25u.git'
+      tag: 'jdk-25.0.5.1+2'
+      version: '25.0.5.1p2'
+      tools_required:
+        - host-automake-v1.15
+      regenerate:
+        - args: ['cp',
+                '@BUILD_ROOT@/tools/host-automake-v1.15/share/automake-1.15/config.sub',
+                '@THIS_SOURCE_DIR@/make/autoconf/build-aux/']
+        - args: ['chmod', '+x', '@THIS_SOURCE_DIR@/configure']
+    tools_required:
+      - system-gcc
+      - host-libtool
+      - host-autoconf-v2.69
+      - host-automake-v1.15
+      - host-file
+      - host-zip
+      - host-openjdk25
+    pkgs_required:
+      - mlibc
+      - alsa-lib
+      - cups
+      - freetype
+      - giflib
+      - harfbuzz
+      - libiconv
+      - libjpeg-turbo
+      - libpng
+      - libx11
+      - libxext
+      - libxi
+      - libxrandr
+      - libxrender
+      - libxt
+      - libxtst
+      - managarm-system
+      - xorg-proto
+      - zlib
+    revision: 1
+    configure:
+      - args:
+        - '@THIS_SOURCE_DIR@/configure'
+        - '--openjdk-target=@OPTION:arch-triple@'
+        - '--prefix=/usr'
+        - '--with-version-pre='
+        - '--with-version-string=25.0.5.1'
+        - '--with-version-build=0'
+        - '--disable-ccache'
+        - '--disable-precompiled-headers'
+        - '--disable-warnings-as-errors'
+        - '--enable-full-docs=no'
+        - '--with-boot-jdk=@BUILD_ROOT@/tools/host-openjdk25'
+        - '--with-freetype=system'
+        - '--with-giflib=system'
+        - '--with-harfbuzz=system'
+        - '--with-libjpeg=system'
+        - '--with-libpng=system'
+    build:
+      - args: ['make', 'JOBS=@PARALLELISM@', 'product-images']
+        isolate_network: false
+      - args: ['mkdir', '-p', 'images/jdk/.systemPrefs']
+      - args: ['touch', 'images/jdk/.systemPrefs/.system.lock']
+      - args: ['touch', 'images/jdk/.systemPrefs/.systemRootModFile']
+      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/jvm']
+      - args: ['cp', '-pPr', 'images/jdk', '@THIS_COLLECT_DIR@/usr/lib/jvm/java-25']
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: openjdk25-dbg
         include: ['/usr/lib/debug/**']

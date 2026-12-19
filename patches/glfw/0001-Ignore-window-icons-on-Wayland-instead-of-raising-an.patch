@@ -1,0 +1,27 @@
+From d95318cbf1fa7cbe0ebcf09c34abb30cb07d8d67 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Fri, 18 Dec 2026 10:59:48 +0100
+Subject: [PATCH] Ignore window icons on Wayland instead of raising an error
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ src/wl_window.c | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/src/wl_window.c b/src/wl_window.c
+index 5b491ff..9b30612 100644
+--- a/src/wl_window.c
++++ b/src/wl_window.c
+@@ -2227,8 +2227,7 @@ void _glfwSetWindowTitleWayland(_GLFWwindow* window, const char* title)
+ void _glfwSetWindowIconWayland(_GLFWwindow* window,
+                                int count, const GLFWimage* images)
+ {
+-    _glfwInputError(GLFW_FEATURE_UNAVAILABLE,
+-                    "Wayland: The platform does not support setting the window icon");
++    // Silently ignore the icon: Minecraft treats any GLFW error during startup as fatal
+ }
+ 
+ void _glfwGetWindowPosWayland(_GLFWwindow* window, int* xpos, int* ypos)
+-- 
+2.47.3
+

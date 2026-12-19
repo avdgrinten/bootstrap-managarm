@@ -1,0 +1,69 @@
+{
+    "formatVersion": 1,
+    "uid": "org.lwjgl3",
+    "name": "LWJGL 3",
+    "version": "3.3.3",
+    "libraries": [
+        {
+            "name": "org.lwjgl:lwjgl:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-egl:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-egl.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-freetype:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-freetype.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-glfw:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-glfw.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-jemalloc:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-jemalloc.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-openal:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-openal.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-opengl:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-opengl.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-opengles:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-opengles.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-stb:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-stb.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-tinyfd:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-tinyfd.jar"
+        },
+        {
+            "name": "org.lwjgl:lwjgl-vulkan:system",
+            "MMC-hint": "local",
+            "MMC-path": "/usr/share/lwjgl3/lwjgl-vulkan.jar"
+        }
+    ],
+    "+jvmArgs": [
+        "-Dorg.lwjgl.librarypath=/usr/share/lwjgl3",
+        "-Dorg.lwjgl.glfw.libname=libglfw.so.3",
+        "-Dorg.lwjgl.openal.libname=libopenal.so.1",
+        "-Dorg.lwjgl.system.allocator=system"
+    ]
+}

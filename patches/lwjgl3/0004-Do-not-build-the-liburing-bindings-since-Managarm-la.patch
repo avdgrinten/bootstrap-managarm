@@ -1,0 +1,41 @@
+From 2ac104efc20786b68795ce6a1e1768bb480af315 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Fri, 18 Dec 2026 11:14:23 +0100
+Subject: [PATCH 4/6] Do not build the liburing bindings since Managarm lacks
+ io_uring
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ config/linux/build.xml | 9 +--------
+ 1 file changed, 1 insertion(+), 8 deletions(-)
+
+diff --git a/config/linux/build.xml b/config/linux/build.xml
+index 565d9e3..956f687 100644
+--- a/config/linux/build.xml
++++ b/config/linux/build.xml
+@@ -165,14 +165,6 @@
+ 
+         <!-- CORE -->
+         <build module="core" flags="-Werror -Wfatal-errors -Wall -Wextra -pedantic">
+-            <beforeCompile>
+-                <compile>
+-                    <arg value="-I${src.main.rel}/${platform}/liburing"/>
+-                    <arg value="-I${src.main.rel}/${platform}/liburing/include"/>
+-                    <arg value="-DCONFIG_HAVE_MEMFD_CREATE"/>
+-                    <fileset dir="." includes="${src.main}/${platform}/liburing/*.c"/>
+-                </compile>
+-            </beforeCompile>
+             <source>
+                 <arg value="-I${src.main.rel}/libffi"/>
+                 <arg value="-I${src.main.rel}/libffi/aarch64" if:set="build.arch.arm64"/>
+@@ -185,6 +177,7 @@
+                     <include name="${src.main}/*.c"/>
+                     <include name="${src.generated}/*.c"/>
+                     <include name="${src.generated}/${platform}/*.c"/>
++                    <exclude name="${src.generated}/${platform}/org_lwjgl_system_linux_liburing_*.c"/>
+                     <include name="${module.lwjgl}/jawt/src/generated/c/*.c" if:true="${binding.jawt}"/>
+                 </fileset>
+             </source>
+-- 
+2.47.3
+
