@@ -339,7 +339,6 @@ packages:
       - core-files
       - fafnir
       - frigg
-      - lewis
       - libarch
       - libasync
       - libdrm
