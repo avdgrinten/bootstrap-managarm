@@ -72,18 +72,26 @@ def xbps_tool(name):
     return tool
 
 
-def populate_root(root, arch, channel, packages, account_args, repositories=()):
-    # xbps-install takes the repository and its signing key from the root, so this goes first.
-    provision(root, "--arch", arch, f"--xbps-{channel}")
-
+def xbps_cmd(name, root):
     # The host's xbps may have been built with another sysconfdir, so name the root's config explicitly.
     conf_dir = os.path.abspath(os.path.join(root, "etc/xbps.d"))
-    cmd = [xbps_tool("xbps-install"), "-y", "-S", "-U", "-r", root, "-C", conf_dir]
+    return [xbps_tool(name), "-r", root, "-C", conf_dir]
+
+
+def xbps_install(root, arch, args, repositories=()):
+    cmd = xbps_cmd("xbps-install", root) + ["-y", "-U"]
     for repository in repositories:
         cmd += ["-R", repository]
     # XBPS_TARGET_ARCH skips the package scripts even if it matches the native architecture, and -U
     # keeps the packages unconfigured, so that xbps-reconfigure configures them on the first boot.
-    run(cmd + packages, env={**os.environ, "XBPS_TARGET_ARCH": arch})
+    run(cmd + args, env={**os.environ, "XBPS_TARGET_ARCH": arch})
+
+
+def populate_root(root, arch, channel, packages, account_args, repositories=()):
+    # xbps-install takes the repository and its signing key from the root, so this goes first.
+    provision(root, "--arch", arch, f"--xbps-{channel}")
+
+    xbps_install(root, arch, ["-S", *packages], repositories)
 
     # After the packages, which may have created /root with mode 0755.
     # The packages' sysusers and preset hooks only run on the first boot, but the accounts need groups such as wheel,
@@ -180,15 +188,12 @@ def write_partition_config(root, root_partuuid, esp_partuuid):
         f.write(f'[root]\npartuuid = "{root_partuuid}"\n\n[esp]\npartuuid = "{esp_partuuid}"\n')
 
 
-def cmd_disk(args):
-    target = args.disk.removeprefix("/dev/")
-    root = args.mountpoint
-    packages = args.packages + BOOT_PACKAGES
-    # TODO: The aarch64 and riscv64 code paths are untested, including those of update-boot.py update-esp.
-    arch = platform.machine()
+def boot_part_types(arch):
     # Only x86_64 boots via BIOS, where Limine's stages need a partition of their own.
-    part_types = [BIOS_BOOT_TYPE, ESP_TYPE, ROOT_TYPE] if arch == "x86_64" else [ESP_TYPE, ROOT_TYPE]
+    return [BIOS_BOOT_TYPE, ESP_TYPE, ROOT_TYPE] if arch == "x86_64" else [ESP_TYPE, ROOT_TYPE]
 
+
+def check_disk(target):
     if os.geteuid() != 0:
         raise InstallError("must be run as root")
 
@@ -202,6 +207,25 @@ def cmd_disk(args):
         raise InstallError(f"/dev/{target} is not a disk")
     if disk_of_part(target):
         raise InstallError(f"/dev/{target} is a partition, pass the whole disk")
+
+
+def check_layout(target, part_types):
+    parts = partitions_of(target)
+    types = [part_type for part_type, _ in parts]
+    if types != part_types:
+        raise InstallError(f"unexpected partition layout on /dev/{target}: {' '.join(types)}")
+    return parts
+
+
+def cmd_disk(args):
+    target = args.disk.removeprefix("/dev/")
+    root = args.mountpoint
+    packages = args.packages + BOOT_PACKAGES
+    # TODO: The aarch64 and riscv64 code paths are untested, including those of update-boot.py update-esp.
+    arch = platform.machine()
+    part_types = boot_part_types(arch)
+
+    check_disk(target)
 
     password_hash = args.password_hash
     if password_hash is None and not args.yes:
@@ -241,10 +265,7 @@ def cmd_disk(args):
     for node in target_parts:
         if not wait_for_node(node):
             raise InstallError(f"/dev/{node} did not appear, reboot and rerun with --keep-partitions")
-    parts = partitions_of(target)
-    types = [part_type for part_type, _ in parts]
-    if types != part_types:
-        raise InstallError(f"unexpected partition layout on /dev/{target}: {' '.join(types)}")
+    parts = check_layout(target, part_types)
     esp_partuuid = parts[-2][1]
     root_partuuid = parts[-1][1]
 
