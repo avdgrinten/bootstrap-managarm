@@ -460,12 +460,15 @@ packages:
       - libgcc
       - mlibc
       - uacpi
-    revision: 7
+    revision: 8
     configure:
       # Managarm does not have a committed lockfile.
       # Delete any re-existing one such that cargo-inject-patches.py generates a fresh lockfile.
       - args: ['rm', '-f', '@THIS_SOURCE_DIR@/Cargo.lock']
+      - args: ['rm', '-f', '@THIS_SOURCE_DIR@/freya/Cargo.lock']
       - args: ['@SOURCE_ROOT@/scripts/cargo-inject-patches.py', '@THIS_SOURCE_DIR@/Cargo.toml']
+        isolate_network: false
+      - args: ['@SOURCE_ROOT@/scripts/cargo-inject-patches.py', '@THIS_SOURCE_DIR@/freya/Cargo.toml']
         isolate_network: false
     build:
       - args:
@@ -488,17 +491,42 @@ packages:
           PKG_CONFIG: '@OPTION:arch-triple@-pkg-config'
           # Link the server binaries statically and don't touch SIGPIPE on startup
           RUSTFLAGS: "-C relocation-model=static -Z on-broken-pipe=inherit"
+      - args:
+        - 'cargo'
+        - 'build'
+        - '--locked'
+        - '--release'
+        - '--target-dir'
+        - '@THIS_BUILD_DIR@/freya'
+        - '--manifest-path'
+        - '@THIS_SOURCE_DIR@/freya/Cargo.toml'
+        - '--target'
+        - '@OPTION:rust-arch@-unknown-managarm-mlibc'
+        - '-j@PARALLELISM@'
+        isolate_network: false
+        environ:
+          # Required to build hel bindings
+          CC: '@OPTION:arch@-managarm-gcc'
+          # Required to build the freestanding libc
+          CXX: '@OPTION:arch@-managarm-g++'
+          # Freya has no unwinder to link against
+          RUSTFLAGS: "-C panic=abort -C relocation-model=static"
       - args: |
           set -e
           mkdir -pv @THIS_COLLECT_DIR@/usr/bin
           mkdir -pv @THIS_COLLECT_DIR@/usr/lib/managarm/server
 
-          # Find and copy all binaries built by this crate
-          find @THIS_BUILD_DIR@/@OPTION:rust-arch@-unknown-managarm-mlibc/release/ -maxdepth 1 -type f -executable \
-            -exec sh -c 'cp -pv "$1" "@THIS_COLLECT_DIR@/usr/bin/$(basename "$1")"' _ {} \;
+          # Find and copy all binaries built by the steps above
+          for x in @THIS_BUILD_DIR@ @THIS_BUILD_DIR@/freya; do
+            find $x/@OPTION:rust-arch@-unknown-managarm-mlibc/release/ -maxdepth 1 -type f -executable \
+              -exec sh -c 'cp -pv "$1" "@THIS_COLLECT_DIR@/usr/bin/$(basename "$1")"' _ {} \;
+          done
 
           # Install and bake the descriptions of all servers in the Cargo workspace
-          metadata=$(cargo metadata --no-deps --format-version 1 --manifest-path @THIS_SOURCE_DIR@/Cargo.toml)
+          metadata="
+            $(cargo metadata --no-deps --format-version 1 --manifest-path @THIS_SOURCE_DIR@/Cargo.toml)
+            $(cargo metadata --no-deps --format-version 1 --manifest-path @THIS_SOURCE_DIR@/freya/Cargo.toml)
+          "
           members=$(echo "$metadata" | grep -o '"manifest_path":"[^"]*/Cargo.toml"' \
             | sed -e 's/^"manifest_path":"//' -e 's|/Cargo.toml"$||')
           for dir in ${members}; do
