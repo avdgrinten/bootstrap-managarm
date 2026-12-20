@@ -1,0 +1,31 @@
+From e1a0b75c495d798333c57297631ff2c54ed98690 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Sun, 20 Dec 2026 00:05:26 +0100
+Subject: [PATCH] Use only the file name as the soname of libjnidispatch on
+ Linux
+
+Assisted-by: Claude Code (Opus 5.5)
+---
+ native/Makefile | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/native/Makefile b/native/Makefile
+index cc01b25..f41b93f 100644
+--- a/native/Makefile
++++ b/native/Makefile
+@@ -285,10 +285,10 @@ ARCH=$(shell uname -m | sed 's/i.86/i386/g')
+ PCFLAGS+=-fPIC
+ CDEFINES+=-DHAVE_PROTECTION
+ ifeq ($(DYNAMIC_LIBFFI),true)
+-LDFLAGS+=-Wl,-soname,$@
++LDFLAGS+=-Wl,-soname,$(notdir $@)
+ else
+ # Ensure we bind to local libffi symbols
+-LDFLAGS+=-Wl,-soname,$@,-Bsymbolic
++LDFLAGS+=-Wl,-soname,$(notdir $@),-Bsymbolic
+ endif
+ endif
+ 
+-- 
+2.47.3
+

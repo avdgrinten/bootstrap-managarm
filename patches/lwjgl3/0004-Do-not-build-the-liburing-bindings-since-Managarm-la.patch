@@ -1,7 +1,7 @@
-From 2ac104efc20786b68795ce6a1e1768bb480af315 Mon Sep 17 00:00:00 2001
+From 0085f29c38b9fbbbc657ac215a83671694963708 Mon Sep 17 00:00:00 2001
 From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
 Date: Fri, 18 Dec 2026 11:14:23 +0100
-Subject: [PATCH 4/6] Do not build the liburing bindings since Managarm lacks
+Subject: [PATCH 4/5] Do not build the liburing bindings since Managarm lacks
  io_uring
 
 Assisted-by: Claude Code (Opus 5.5)
@@ -10,10 +10,10 @@ Assisted-by: Claude Code (Opus 5.5)
  1 file changed, 1 insertion(+), 8 deletions(-)
 
 diff --git a/config/linux/build.xml b/config/linux/build.xml
-index 565d9e3..956f687 100644
+index ddf875b4..7480a2e5 100644
 --- a/config/linux/build.xml
 +++ b/config/linux/build.xml
-@@ -165,14 +165,6 @@
+@@ -170,14 +170,6 @@
  
          <!-- CORE -->
          <build module="core" flags="-Werror -Wfatal-errors -Wall -Wextra -pedantic">
@@ -26,8 +26,8 @@ index 565d9e3..956f687 100644
 -                </compile>
 -            </beforeCompile>
              <source>
-                 <arg value="-I${src.main.rel}/libffi"/>
-                 <arg value="-I${src.main.rel}/libffi/aarch64" if:set="build.arch.arm64"/>
+                 <arg value="-I${src.main.rel}/${platform}/liburing"/>
+                 <arg value="-I${src.main.rel}/${platform}/liburing/include"/>
 @@ -185,6 +177,7 @@
                      <include name="${src.main}/*.c"/>
                      <include name="${src.generated}/*.c"/>

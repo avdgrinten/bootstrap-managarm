@@ -527,6 +527,50 @@ packages:
       - name: pkg-config-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: spirv-cross
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Tool and library for reflecting and disassembling SPIR-V
+      description: SPIRV-Cross parses and converts SPIR-V to other shader languages and provides reflection through a C API.
+      spdx: 'Apache-2.0'
+      website: 'https://github.com/KhronosGroup/SPIRV-Cross'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['dev-util']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/KhronosGroup/SPIRV-Cross.git'
+      tag: 'vulkan-sdk-1.4.370.0'
+      version: '1.4.370.0'
+    tools_required:
+      - system-gcc
+      - host-cmake
+    pkgs_required:
+      - mlibc
+      - libstdc++
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_INSTALL_LIBDIR=lib'
+        - '-DSPIRV_CROSS_SHARED=ON'
+        - '-DSPIRV_CROSS_STATIC=OFF'
+        - '-DSPIRV_CROSS_CLI=OFF'
+        - '-DSPIRV_CROSS_ENABLE_TESTS=OFF'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: spirv-cross-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: vulkan-headers
     architecture: '@OPTION:arch@'
     metadata:
