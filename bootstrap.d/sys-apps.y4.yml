@@ -1518,7 +1518,7 @@ packages:
       - lz4
       - openssl
       - zlib
-    revision: 11
+    revision: 12
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
       - args:
