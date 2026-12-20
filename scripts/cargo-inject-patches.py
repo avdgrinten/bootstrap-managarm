@@ -179,9 +179,8 @@ def write_config(path, patches):
         f.write("\n".join(lines))
 
 
-def workspace_members(manifest, lockfile_args):
-    """(name, version) of the workspace's own packages, which the lockfile records without a
-    source, just like applied patches."""
+def metadata_packages(manifest, lockfile_args=()):
+    """The packages of the workspace that `manifest` belongs to, as `cargo metadata` lists them."""
     # --no-deps does not resolve, so this neither needs the patches nor touches the lockfile.
     metadata = subprocess.run(
         ["cargo", "metadata", "--no-deps", "--format-version", "1",
@@ -190,7 +189,38 @@ def workspace_members(manifest, lockfile_args):
     )
     if metadata.returncode:
         fail(f"cargo metadata failed:\n{metadata.stderr.decode('utf-8')}")
-    return {(pkg["name"], pkg["version"]) for pkg in json.loads(metadata.stdout)["packages"]}
+    return json.loads(metadata.stdout)["packages"]
+
+
+def workspace_members(manifest, lockfile_args):
+    """(name, version) of the workspace's own packages and of the path dependencies they pull in,
+    directly or through other path dependencies. The lockfile records all of these without a
+    source, just like applied patches, but none of them is one: members depend on a patched
+    crate through its registry or git source, which the [patch] table then redirects."""
+    members = metadata_packages(manifest, lockfile_args)
+    # Map manifest path -> package, for every package whose declaration we have seen.
+    known = {pkg["manifest_path"]: pkg for pkg in members}
+    local = {}
+    pending = [(pkg, True) for pkg in members]
+    while pending:
+        pkg, is_member = pending.pop()
+        if pkg["manifest_path"] in local:
+            continue
+        local[pkg["manifest_path"]] = (pkg["name"], pkg["version"])
+        for dep in pkg["dependencies"]:
+            # Cargo only resolves the dev-dependencies of workspace members.
+            if "path" not in dep or (dep["kind"] == "dev" and not is_member):
+                continue
+            dep_manifest = os.path.join(dep["path"], "Cargo.toml")
+            if dep_manifest not in known:
+                # A path dependency outside of the workspace belongs to a workspace of its own
+                # (or none), which cargo needs to see to resolve inherited fields.
+                for other in metadata_packages(dep_manifest):
+                    known.setdefault(other["manifest_path"], other)
+            if dep_manifest not in known:
+                fail(f"path dependency {dep['name']} of {pkg['name']} is not at {dep_manifest}")
+            pending.append((known[dep_manifest], False))
+    return set(local.values())
 
 
 parser = argparse.ArgumentParser(description="Inject patched Rust libraries into Cargo lockfiles")
