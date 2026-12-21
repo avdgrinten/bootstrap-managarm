@@ -19,6 +19,7 @@ import tomllib
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 PROVISION = os.path.join(SCRIPT_DIR, "provision-sysroot.py")
+LIVE_HOSTNAME = "managarm"
 
 # The live image's accounts: the managarm user and root with their known passwords, SSH password logins.
 LIVE_ACCOUNTS = [
@@ -94,7 +95,7 @@ def xbps_install(root, arch, args, repositories=()):
     run(cmd + args, env={**os.environ, "XBPS_TARGET_ARCH": arch})
 
 
-def populate_root(root, arch, channel, packages, account_args, repositories=()):
+def populate_root(root, arch, channel, packages, hostname, account_args, repositories=()):
     # xbps-install takes the repository and its signing key from the root, so this goes first.
     provision(root, "--arch", arch, f"--xbps-{channel}")
 
@@ -103,12 +104,12 @@ def populate_root(root, arch, channel, packages, account_args, repositories=()):
     # After the packages, which may have created /root with mode 0755.
     # The packages' sysusers and preset hooks only run on the first boot, but the accounts need groups such as wheel,
     # and the first boot's job would not pull in the units that the presets enable.
-    provision(root, "--base-dirs", "--sysusers", "--systemd-presets", *account_args)
+    provision(root, "--base-dirs", "--sysusers", "--systemd-presets", "--hostname", hostname, *account_args)
 
 
 def cmd_sysroot(args):
     # TODO: Remove limine once base includes it also in the stable repository.
-    populate_root(args.root, args.arch, args.xbps_channel, ["base", "limine"], LIVE_ACCOUNTS)
+    populate_root(args.root, args.arch, args.xbps_channel, ["base", "limine"], LIVE_HOSTNAME, LIVE_ACCOUNTS)
 
 
 # Partition nodes are numbered from zero, e.g. sda0 or nvme0n1p0.
@@ -241,6 +242,7 @@ def cmd_disk(args):
     log(f"target: /dev/{target} ({disk_bytes(target) // (1 << 30)} GiB)")
     log(f"repository: {', '.join([args.xbps_channel, *args.repository])}")
     log(f"packages: {' '.join(packages)}")
+    log(f"hostname: {args.hostname}")
     if password_hash is None:
         log(f"warning: {args.user} gets no password and cannot log in until one is set")
 
@@ -288,7 +290,7 @@ def cmd_disk(args):
     account_args = ["--user", args.user, "--groups", args.user, "wheel,users"]
     if password_hash is not None:
         account_args += ["--password-hash", args.user, password_hash]
-    populate_root(root, arch, args.xbps_channel, packages, account_args, args.repository)
+    populate_root(root, arch, args.xbps_channel, packages, args.hostname, account_args, args.repository)
 
     write_partition_config(root, root_partuuid, esp_partuuid)
 
@@ -503,6 +505,10 @@ def main():
         help="Reuse the partitions of a previous run instead of repartitioning",
     )
     disk_parser.add_argument("-y", "--yes", action="store_true", help="Do not ask for confirmation or a password")
+    disk_parser.add_argument(
+        "--hostname", default=LIVE_HOSTNAME, metavar="NAME",
+        help=f"Hostname of the installation (default: {LIVE_HOSTNAME})",
+    )
     disk_parser.add_argument("--user", default="managarm", help="Login user to create (default: managarm)")
     disk_parser.add_argument(
         "--password-hash", metavar="HASH",

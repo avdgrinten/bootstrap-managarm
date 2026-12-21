@@ -32,7 +32,7 @@ tasks:
         zstd -q -f -T0 initrd.cpio -o initrd.cpio.zst
     workdir: '@BUILD_ROOT@'
 
-  # Adds the base directories, the live image's users and the stable xbps repository to the sysroot.
+  # Adds the base directories, the live image's users, its hostname and the stable xbps repository to the sysroot.
   # Rerunning it is harmless, and it must rerun after every install of core-files.
   - name: provision-sysroot
     root_in_container: true
@@ -63,6 +63,8 @@ tasks:
       - '--password-hash'
       - 'root'
       - '4T1CNB2BgzJeI'
+      - '--hostname'
+      - 'managarm'
       - '--sshd-password-auth'
       - '--sysusers'
       - '--systemd-presets'

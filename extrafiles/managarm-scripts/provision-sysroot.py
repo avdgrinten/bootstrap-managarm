@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Provisions a Managarm root: base directories, users, sshd, systemd presets and the xbps repository.
+# Provisions a Managarm root: base directories, users, the hostname, sshd, systemd presets and the xbps repository.
 # Each option only adds to what the packages ship, and rerunning with the same options is a no-op.
 # The host (xbstrap, managarm-install.py sysroot) and the target run this script, so it only uses the stdlib.
 
@@ -14,6 +14,9 @@ import time
 ARCHES = ["x86_64", "aarch64", "riscv64"]
 FIRST_UID = 1000
 NAME_RE = re.compile(r"[a-z_][a-z0-9_-]*")
+# What systemd accepts in /etc/hostname: dot-separated labels that neither start nor end with a hyphen.
+HOSTNAME_RE = re.compile(r"[A-Za-z0-9]+(-+[A-Za-z0-9]+)*(\.[A-Za-z0-9]+(-+[A-Za-z0-9]+)*)*")
+HOSTNAME_MAX = 64
 
 XBPS_REPOSITORIES = {
     "stable": {
@@ -254,6 +257,11 @@ def enable_sshd_password_auth(root):
     )
 
 
+def set_hostname(root, hostname):
+    # systemd sets the hostname from this file during early boot.
+    write_file(os.path.join(root, "etc/hostname"), f"{hostname}\n", mode=0o644)
+
+
 def set_xbps_repository(root, channel, arch):
     # Shares its name with the xbps package's default in /usr/share/xbps.d, which it overrides.
     write_file(
@@ -299,6 +307,12 @@ def check_name(name):
     return name
 
 
+def check_hostname(hostname):
+    if len(hostname) > HOSTNAME_MAX or not HOSTNAME_RE.fullmatch(hostname):
+        raise argparse.ArgumentTypeError(f"invalid hostname {hostname!r}")
+    return hostname
+
+
 def cmd_apply(args):
     if args.base_dirs:
         make_base_dirs(args.root)
@@ -317,6 +331,8 @@ def cmd_apply(args):
             accounts.set_password_hash(check_name(name), pw_hash)
         accounts.save()
 
+    if args.hostname:
+        set_hostname(args.root, args.hostname)
     if args.systemd_presets:
         apply_systemd_presets(args.root)
     if args.sshd_password_auth:
@@ -332,7 +348,8 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     apply_parser = subparsers.add_parser(
-        "apply", help="Add base directories, users, sshd settings, systemd presets and the xbps repository or its keys"
+        "apply",
+        help="Add base directories, users, the hostname, sshd settings, systemd presets and the xbps repository or its keys",
     )
     apply_parser.add_argument("--root", required=True, help="Root of the installation")
     apply_parser.add_argument(
@@ -350,6 +367,10 @@ def main():
     apply_parser.add_argument(
         "--password-hash", action="append", default=[], nargs=2, metavar=("NAME", "HASH"),
         help="Set the crypt(3) password hash of a user (root included)",
+    )
+    apply_parser.add_argument(
+        "--hostname", type=check_hostname, metavar="NAME",
+        help="Set the hostname in /etc/hostname",
     )
     apply_parser.add_argument(
         "--sshd-password-auth", action="store_true",
