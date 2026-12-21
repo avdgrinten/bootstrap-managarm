@@ -261,6 +261,10 @@ def set_xbps_repository(root, channel, arch):
         f"repository={XBPS_REPOSITORIES[channel][arch]}\n",
         mode=0o644,
     )
+    install_xbps_keys(root)
+
+
+def install_xbps_keys(root):
     # The keys sign both the stable and the nightly repositories; xbps looks them up by the fingerprint in the file name.
     keys = sorted(f for f in os.listdir(XBPS_KEYS_DIR) if f.endswith(".plist"))
     if not keys:
@@ -319,6 +323,8 @@ def cmd_apply(args):
         enable_sshd_password_auth(args.root)
     if args.xbps_channel:
         set_xbps_repository(args.root, args.xbps_channel, args.arch)
+    elif args.xbps_keys:
+        install_xbps_keys(args.root)
 
 
 def main():
@@ -326,7 +332,7 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     apply_parser = subparsers.add_parser(
-        "apply", help="Add base directories, users, sshd settings, systemd presets and the xbps repository"
+        "apply", help="Add base directories, users, sshd settings, systemd presets and the xbps repository or its keys"
     )
     apply_parser.add_argument("--root", required=True, help="Root of the installation")
     apply_parser.add_argument(
@@ -366,6 +372,10 @@ def main():
     xbps_group.add_argument(
         "--xbps-nightly", dest="xbps_channel", action="store_const", const="nightly",
         help="Use the nightly xbps repository and trust its signing key",
+    )
+    xbps_group.add_argument(
+        "--xbps-keys", action="store_true",
+        help="Trust the signing keys of the xbps repositories without changing the repository",
     )
     apply_parser.set_defaults(func=cmd_apply)
 

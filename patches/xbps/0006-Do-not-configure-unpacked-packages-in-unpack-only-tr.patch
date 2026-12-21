@@ -1,0 +1,59 @@
+From 9e265ef290ab966a4b9916df2799be1d740fb272 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Sun, 20 Dec 2026 14:14:57 +0100
+Subject: [PATCH] Do not configure unpacked packages in unpack-only
+ transactions
+
+---
+ lib/transaction_ops.c      | 7 ++++++-
+ lib/transaction_pkg_deps.c | 8 +++++---
+ 2 files changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/lib/transaction_ops.c b/lib/transaction_ops.c
+index e0964bd..542a258 100644
+--- a/lib/transaction_ops.c
++++ b/lib/transaction_ops.c
+@@ -195,7 +195,12 @@ trans_find_pkg(struct xbps_handle *xhp, const char *pkg, bool reinstall)
+ 	}
+ 
+ 	if (ttype != XBPS_TRANS_HOLD) {
+-		if (state == XBPS_PKG_STATE_UNPACKED)
++		/*
++		 * Unpack-only transactions must not configure packages, so they
++		 * reinstall or update unpacked packages like installed ones.
++		 */
++		if (state == XBPS_PKG_STATE_UNPACKED &&
++		    !(xhp->flags & XBPS_FLAG_UNPACK_ONLY))
+ 			ttype = XBPS_TRANS_CONFIGURE;
+ 		else if (state == XBPS_PKG_STATE_NOT_INSTALLED)
+ 			ttype = XBPS_TRANS_INSTALL;
+diff --git a/lib/transaction_pkg_deps.c b/lib/transaction_pkg_deps.c
+index 7c2ace2..306e597 100644
+--- a/lib/transaction_pkg_deps.c
++++ b/lib/transaction_pkg_deps.c
+@@ -274,17 +274,19 @@ repo_deps(struct xbps_handle *xhp,
+ 				 * The version requirement is satisfied.
+ 				 */
+ 				rv = 0;
+-				if (state == XBPS_PKG_STATE_UNPACKED) {
++				if (state == XBPS_PKG_STATE_UNPACKED &&
++				    !(xhp->flags & XBPS_FLAG_UNPACK_ONLY)) {
+ 					/*
+ 					 * Package matches the dependency pattern but was only unpacked,
+ 					 * configure pkg.
+ 					 */
+ 					xbps_dbg_printf_append(xhp, "installed `%s', must be configured.\n", pkgver_q);
+ 					ttype = XBPS_TRANS_CONFIGURE;
+-				} else if (state == XBPS_PKG_STATE_INSTALLED) {
++				} else if (state == XBPS_PKG_STATE_INSTALLED ||
++				    state == XBPS_PKG_STATE_UNPACKED) {
+ 					/*
+ 					 * Package matches the dependency pattern and is fully installed,
+-					 * skip to next one.
++					 * or unpacked in an unpack-only transaction, skip to next one.
+ 					 */
+ 					xbps_dbg_printf_append(xhp, "installed `%s'.\n", pkgver_q);
+ 					continue;
+-- 
+2.47.3
+
