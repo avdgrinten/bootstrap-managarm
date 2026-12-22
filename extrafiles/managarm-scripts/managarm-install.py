@@ -69,6 +69,15 @@ def provision(root, *args):
     run([sys.executable, PROVISION, "apply", "--root", root, *args])
 
 
+def check_provision(*args):
+    run([sys.executable, PROVISION, "check", *args])
+
+
+# The options for the final provisioning pass that come from the user.
+def config_args(hostname, account_args):
+    return ["--hostname", hostname, *account_args]
+
+
 def xbps_tool(name):
     # On the build host, xbstrap's static xbps is the one that can install Managarm packages.
     host_tool = os.path.expanduser(f"~/.xbstrap/bin/{name}")
@@ -104,12 +113,19 @@ def populate_root(root, arch, channel, packages, hostname, account_args, reposit
     # After the packages, which may have created /root with mode 0755.
     # The packages' sysusers and preset hooks only run on the first boot, but the accounts need groups such as wheel,
     # and the first boot's job would not pull in the units that the presets enable.
-    provision(root, "--base-dirs", "--sysusers", "--systemd-presets", "--hostname", hostname, *account_args)
+    provision(root, "--base-dirs", "--sysusers", "--systemd-presets", *config_args(hostname, account_args))
 
 
 def cmd_sysroot(args):
     # TODO: Remove limine once base includes it also in the stable repository.
     populate_root(args.root, args.arch, args.xbps_channel, ["base", "limine"], LIVE_HOSTNAME, LIVE_ACCOUNTS)
+
+
+def disk_account_args(user, password_hash):
+    account_args = ["--user", user, "--groups", user, "wheel,users"]
+    if password_hash is not None:
+        account_args += ["--password-hash", user, password_hash]
+    return account_args
 
 
 # Partition nodes are numbered from zero, e.g. sda0 or nvme0n1p0.
@@ -233,6 +249,9 @@ def cmd_disk(args):
     arch = platform.machine()
     part_types = boot_part_types(arch)
 
+    # populate_root() would only find invalid options after the disk is wiped. A hash entered below is always valid.
+    check_provision(*config_args(args.hostname, disk_account_args(args.user, args.password_hash)))
+
     check_disk(target)
 
     password_hash = args.password_hash
@@ -287,9 +306,7 @@ def cmd_disk(args):
     run(["mount", "-t", "ext2", f"/dev/{target_root}", root])
 
     log("installing packages, this takes a while")
-    account_args = ["--user", args.user, "--groups", args.user, "wheel,users"]
-    if password_hash is not None:
-        account_args += ["--password-hash", args.user, password_hash]
+    account_args = disk_account_args(args.user, password_hash)
     populate_root(root, arch, args.xbps_channel, packages, args.hostname, account_args, args.repository)
 
     write_partition_config(root, root_partuuid, esp_partuuid)

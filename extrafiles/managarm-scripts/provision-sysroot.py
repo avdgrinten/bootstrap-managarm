@@ -219,8 +219,6 @@ class Accounts:
 
     def set_password_hash(self, name, pw_hash):
         self.get_user(name)
-        if not pw_hash or any(c in pw_hash for c in ":\n"):
-            raise ProvisionError(f"invalid password hash for {name!r}")
         row = self.shadow.find(name)
         if not row:
             raise ProvisionError(f"user {name!r} has no entry in {self.shadow.path}")
@@ -309,11 +307,36 @@ def check_name(name):
 
 def check_hostname(hostname):
     if len(hostname) > HOSTNAME_MAX or not HOSTNAME_RE.fullmatch(hostname):
-        raise argparse.ArgumentTypeError(f"invalid hostname {hostname!r}")
-    return hostname
+        raise ProvisionError(f"invalid hostname {hostname!r}")
+
+
+def check_password_hash(name, pw_hash):
+    if not pw_hash or any(c in pw_hash for c in ":\n"):
+        raise ProvisionError(f"invalid password hash for {name!r}")
+
+
+def split_groups(groups):
+    return [g for g in groups.split(",") if g]
+
+
+# Checks what does not depend on the root, so that mistakes surface before anything is changed.
+def validate(args):
+    for name in args.user:
+        check_name(name)
+    for name, groups in args.groups:
+        check_name(name)
+        for group in split_groups(groups):
+            check_name(group)
+    for name, pw_hash in args.password_hash:
+        check_name(name)
+        check_password_hash(name, pw_hash)
+    if args.hostname is not None:
+        check_hostname(args.hostname)
 
 
 def cmd_apply(args):
+    validate(args)
+
     if args.base_dirs:
         make_base_dirs(args.root)
 
@@ -324,11 +347,11 @@ def cmd_apply(args):
     if args.user or args.groups or args.password_hash:
         accounts = Accounts(args.root)
         for name in args.user:
-            accounts.add_user(check_name(name))
+            accounts.add_user(name)
         for name, groups in args.groups:
-            accounts.add_to_groups(check_name(name), [check_name(g) for g in groups.split(",") if g])
+            accounts.add_to_groups(name, split_groups(groups))
         for name, pw_hash in args.password_hash:
-            accounts.set_password_hash(check_name(name), pw_hash)
+            accounts.set_password_hash(name, pw_hash)
         accounts.save()
 
     if args.hostname:
@@ -347,45 +370,41 @@ def main():
     parser = argparse.ArgumentParser(description="Provision a Managarm root")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    apply_parser = subparsers.add_parser(
-        "apply",
-        help="Add base directories, users, the hostname, sshd settings, systemd presets and the xbps repository or its keys",
-    )
-    apply_parser.add_argument("--root", required=True, help="Root of the installation")
-    apply_parser.add_argument(
+    options_parser = argparse.ArgumentParser(add_help=False)
+    options_parser.add_argument(
         "--base-dirs", action="store_true",
         help="Create the directories that packages cannot ship, such as mount points, and fix their modes",
     )
-    apply_parser.add_argument(
+    options_parser.add_argument(
         "--user", action="append", default=[], metavar="NAME",
         help="Create a login user with a locked password unless it exists",
     )
-    apply_parser.add_argument(
+    options_parser.add_argument(
         "--groups", action="append", default=[], nargs=2, metavar=("NAME", "GROUPS"),
         help="Add a user to a comma-separated list of existing groups",
     )
-    apply_parser.add_argument(
+    options_parser.add_argument(
         "--password-hash", action="append", default=[], nargs=2, metavar=("NAME", "HASH"),
         help="Set the crypt(3) password hash of a user (root included)",
     )
-    apply_parser.add_argument(
-        "--hostname", type=check_hostname, metavar="NAME",
+    options_parser.add_argument(
+        "--hostname", metavar="NAME",
         help="Set the hostname in /etc/hostname",
     )
-    apply_parser.add_argument(
+    options_parser.add_argument(
         "--sshd-password-auth", action="store_true",
         help="Allow password logins over SSH",
     )
-    apply_parser.add_argument(
+    options_parser.add_argument(
         "--sysusers", action="store_true",
         help="Create system users and groups from sysusers.d files",
     )
-    apply_parser.add_argument(
+    options_parser.add_argument(
         "--systemd-presets", action="store_true",
         help="Enable the units that the systemd presets enable",
     )
-    apply_parser.add_argument("--arch", choices=ARCHES, help="Target architecture (needed for the xbps repository)")
-    xbps_group = apply_parser.add_mutually_exclusive_group()
+    options_parser.add_argument("--arch", choices=ARCHES, help="Target architecture (needed for the xbps repository)")
+    xbps_group = options_parser.add_mutually_exclusive_group()
     xbps_group.add_argument(
         "--xbps-stable", dest="xbps_channel", action="store_const", const="stable",
         help="Use the stable xbps repository and trust its signing key",
@@ -398,12 +417,24 @@ def main():
         "--xbps-keys", action="store_true",
         help="Trust the signing keys of the xbps repositories without changing the repository",
     )
+
+    apply_parser = subparsers.add_parser(
+        "apply", parents=[options_parser],
+        help="Add base directories, users, the hostname, sshd settings, systemd presets and the xbps repository or its keys",
+    )
+    apply_parser.add_argument("--root", required=True, help="Root of the installation")
     apply_parser.set_defaults(func=cmd_apply)
+
+    check_parser = subparsers.add_parser(
+        "check", parents=[options_parser],
+        help="Check the options of apply as far as possible without a root, and change nothing",
+    )
+    check_parser.set_defaults(func=validate)
 
     args = parser.parse_args()
 
-    if args.command == "apply" and args.xbps_channel and not args.arch:
-        apply_parser.error(f"--xbps-{args.xbps_channel} requires --arch")
+    if args.xbps_channel and not args.arch:
+        subparsers.choices[args.command].error(f"--xbps-{args.xbps_channel} requires --arch")
 
     try:
         args.func(args)
