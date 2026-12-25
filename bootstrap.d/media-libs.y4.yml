@@ -42,6 +42,47 @@ sources:
     tag: 'v1.1.3'
     version: '1.1.3'
 
+tools:
+  # Only the tools that Mesa's drivers use to compile their OpenCL C shaders.
+  - name: host-mesa
+    architecture: noarch
+    from_source: mesa
+    tools_required:
+      - host-llvm-toolchain
+      - host-spirv-llvm-translator
+      - host-spirv-tools
+      - virtual: pkgconfig-for-host
+        program_name: host-pkg-config
+    revision: 1
+    configure:
+      - args:
+        - 'meson'
+        - 'setup'
+        - '--native-file'
+        - '@SOURCE_ROOT@/scripts/meson.native-file'
+        - '--prefix=@PREFIX@'
+        - '--libdir=lib'
+        - '--buildtype=release'
+        - '-Dplatforms='
+        - '-Dgallium-drivers='
+        - '-Dvulkan-drivers='
+        - '-Dglx=disabled'
+        - '-Degl=disabled'
+        - '-Dgbm=disabled'
+        - '-Dopengl=false'
+        - '-Dgles1=disabled'
+        - '-Dgles2=disabled'
+        - '-Dllvm=enabled'
+        # This has to match how host-llvm-toolchain is built.
+        - '-Dcpp_rtti=false'
+        - '-Dmesa-clc=enabled'
+        - '-Dinstall-mesa-clc=true'
+        - '@THIS_SOURCE_DIR@'
+    compile:
+      - args: ['ninja']
+    install:
+      - args: ['ninja', 'install']
+
 packages:
   - name: alsa-lib
     architecture: '@OPTION:arch@'
