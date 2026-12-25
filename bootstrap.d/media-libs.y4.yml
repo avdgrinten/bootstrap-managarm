@@ -2059,6 +2059,9 @@ packages:
       - host-pkg-config
       - system-gcc
       - wayland-scanner
+      - !managarm::arch_dep
+        arch: [x86_64]
+        item: { tool: host-mesa, recursive: true }
       - virtual: pkgconfig-for-target
         triple: "@OPTION:arch-triple@"
       - virtual: pkgconfig-for-host
@@ -2081,7 +2084,7 @@ packages:
       - wayland-protocols
       - zlib
       - zstd
-    revision: 3
+    revision: 4
     configure:
       - args: ['cp', '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file', 'meson.cross-file']
       - args:
@@ -2105,7 +2108,15 @@ packages:
         - '-Dplatforms=wayland,x11'
         - '-Dgallium-drivers=llvmpipe,virgl,zink'
         # swrast is lavapipe, Mesa's software Vulkan driver.
-        - '-Dvulkan-drivers=virtio,swrast'
+        - !managarm::arch_ite
+          arch: [x86_64]
+          then: '-Dvulkan-drivers=intel,virtio,swrast'
+          else: '-Dvulkan-drivers=virtio,swrast'
+        # The drivers for Intel's GPUs need host tools to compile their OpenCL C shaders.
+        - !managarm::arch_ite
+          arch: [x86_64]
+          then: '-Dmesa-clc=system'
+          else: '-Dmesa-clc=auto'
         # Lets Vulkan applications default to a GPU rather than to lavapipe.
         - '-Dvulkan-layers=device-select'
         - '-Dglvnd=enabled'
