@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Fri, 25 Dec 2026 20:07:18 +0100
+Subject: [PATCH 3/4] util: Add futexes for managarm
+
+---
+ src/util/futex.c | 36 +++++++++++++++++++++++++++++++++++-
+ src/util/futex.h |  2 ++
+ 2 files changed, 37 insertions(+), 1 deletion(-)
+
+diff --git a/src/util/futex.c b/src/util/futex.c
+index df3e949de3d..b1ba27c9e04 100644
+--- a/src/util/futex.c
++++ b/src/util/futex.c
+@@ -26,7 +26,41 @@
+ 
+ #if UTIL_FUTEX_SUPPORTED
+ 
+-#if defined(HAVE_LINUX_FUTEX_H)
++#if defined(__managarm__)
++
++#include <linux/futex.h>
++#include <mlibc/wrappers.h>
++#include <time.h>
++#include "util/macros.h"
++
++int futex_wake(uint32_t *addr, int32_t count)
++{
++   return mlibc_futex((int *)addr, FUTEX_WAKE, count, NULL);
++}
++
++int futex_wait(uint32_t *addr, int32_t value, const struct timespec *timeout)
++{
++   if (timeout == NULL)
++      return mlibc_futex((int *)addr, FUTEX_WAIT, value, NULL);
++
++   /* FUTEX_WAIT takes a relative timeout, which mlibc adds to the current time without checking
++    * for overflows.
++    */
++   struct timespec now, rel;
++   clock_gettime(CLOCK_MONOTONIC, &now);
++   rel.tv_sec = timeout->tv_sec - now.tv_sec;
++   rel.tv_nsec = timeout->tv_nsec - now.tv_nsec;
++   if (rel.tv_nsec < 0) {
++      rel.tv_sec--;
++      rel.tv_nsec += 1000000000;
++   }
++   if (rel.tv_sec < 0)
++      rel.tv_sec = rel.tv_nsec = 0;
++   rel.tv_sec = MIN2(rel.tv_sec, INT32_MAX);
++   return mlibc_futex((int *)addr, FUTEX_WAIT, value, &rel);
++}
++
++#elif defined(HAVE_LINUX_FUTEX_H)
+ 
+ #include <limits.h>
+ #include <stdint.h>
+diff --git a/src/util/futex.h b/src/util/futex.h
+index b7ce0884155..3e8a6a6e85c 100644
+--- a/src/util/futex.h
++++ b/src/util/futex.h
+@@ -33,6 +33,8 @@
+ #define UTIL_FUTEX_SUPPORTED 1
+ #elif defined(__OpenBSD__)
+ #define UTIL_FUTEX_SUPPORTED 1
++#elif defined(__managarm__)
++#define UTIL_FUTEX_SUPPORTED 1
+ #elif defined(_WIN32) && !defined(WINDOWS_NO_FUTEX)
+ #define UTIL_FUTEX_SUPPORTED 1
+ #else
+-- 
+2.47.3
+
