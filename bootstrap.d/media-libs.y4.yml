@@ -3,6 +3,17 @@ import:
   - !managarm
 ---
 sources:
+  - name: mesa
+    subdir: 'ports'
+    git: 'https://gitlab.freedesktop.org/mesa/mesa.git'
+    tag: 'mesa-26.3.2'
+    version: '26.3.2'
+    sources_required:
+      - venus-protocol
+    regenerate:
+      # Keep this in sync with Mesa's subprojects/venus-protocol.wrap.
+      - args: ['ln', '-sfn', '@SOURCE_ROOT@/ports/venus-protocol', '@THIS_SOURCE_DIR@/subprojects/venus-protocol-1.1.3']
+
   # glslang, SPIRV-Headers and SPIRV-Tools at the revisions that shaderc v2026.5's DEPS pins.
   - name: shaderc-glslang
     subdir: 'ports'
@@ -2002,16 +2013,7 @@ packages:
   - name: mesa
     labels: [aarch64, riscv64]
     architecture: '@OPTION:arch@'
-    source:
-      subdir: 'ports'
-      git: 'https://gitlab.freedesktop.org/mesa/mesa.git'
-      tag: 'mesa-26.3.2'
-      version: '26.3.2'
-      sources_required:
-        - venus-protocol
-      regenerate:
-        # Keep this in sync with Mesa's subprojects/venus-protocol.wrap.
-        - args: ['ln', '-sfn', '@SOURCE_ROOT@/ports/venus-protocol', '@THIS_SOURCE_DIR@/subprojects/venus-protocol-1.1.3']
+    from_source: mesa
     tools_required:
       - host-pkg-config
       - system-gcc
