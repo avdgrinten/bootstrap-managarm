@@ -13,13 +13,17 @@ import sys
 import tomllib
 import urllib.request
 
-CONFIG_FILE = "/etc/managarm/devpkgs.toml"
+from xbps_tools import XbpsError, xbps_cmd, xbps_install
+
+# Relative to the root.
+CONFIG_FILE = "etc/managarm/devpkgs.toml"
 # The build machine's index, only used to find the files of the requested packages.
 INDEX_DIR = "/var/lib/devpkgs/index"
 # xbps only accepts unsigned repositories that are local, so the packages are downloaded into one.
 # It only contains the requested packages: xbps also updates reverse dependencies and xbps itself
 # from every repository that it sees, which would pull in builds that were never downloaded.
 # The pkgdb records this path as the repository of the development builds, which is how they are found again.
+# With --root, this is still a directory of the running system: xbps would record a path below the mount point.
 REPO_DIR = "/var/lib/devpkgs/repo"
 DOWNLOAD_TIMEOUT = 60
 
@@ -36,18 +40,19 @@ def run(cmd, **kwargs):
     return subprocess.run(cmd, check=True, **kwargs)
 
 
-def load_remote():
+def load_remote(root):
+    path = os.path.join(root, CONFIG_FILE)
     try:
-        with open(CONFIG_FILE, "rb") as f:
+        with open(path, "rb") as f:
             config = tomllib.load(f)
     except FileNotFoundError:
-        raise DevpkgsError(f"{CONFIG_FILE} does not exist")
+        raise DevpkgsError(f"{path} does not exist")
     except tomllib.TOMLDecodeError as e:
-        raise DevpkgsError(f"{CONFIG_FILE}: {e}")
+        raise DevpkgsError(f"{path}: {e}")
     if "remote" not in config:
-        raise DevpkgsError(f"{CONFIG_FILE}: remote is missing")
+        raise DevpkgsError(f"{path}: remote is missing")
     if not isinstance(config["remote"], str):
-        raise DevpkgsError(f"{CONFIG_FILE}: remote must be a string")
+        raise DevpkgsError(f"{path}: remote must be a string")
     return config["remote"]
 
 
@@ -75,6 +80,18 @@ def xbps_arch():
     return run(["xbps-uhelper", "arch"], stdout=subprocess.PIPE, text=True).stdout.strip()
 
 
+def repository_args(repositories):
+    return [f"--repository={repository}" for repository in repositories]
+
+
+# Other roots than the running system's are only unpacked, like in managarm-install.py.
+def install(root, args, repositories=()):
+    if os.path.realpath(root) == "/":
+        run(xbps_cmd("xbps-install", root) + ["-y", *repository_args(repositories), *args])
+    else:
+        xbps_install(root, xbps_arch(), args, repositories)
+
+
 def remote_property(pkg, prop):
     res = subprocess.run(
         ["xbps-query", "-i", f"--repository={INDEX_DIR}", "-p", prop, pkg],
@@ -85,15 +102,16 @@ def remote_property(pkg, prop):
     return res.stdout.strip()
 
 
-def upstream_has(pkg):
-    res = subprocess.run(["xbps-query", "-R", "-p", "pkgver", pkg], stdout=subprocess.DEVNULL)
+def upstream_has(root, pkg, repositories):
+    cmd = xbps_cmd("xbps-query", root) + ["-R", *repository_args(repositories)]
+    res = subprocess.run(cmd + ["-p", "pkgver", pkg], stdout=subprocess.DEVNULL)
     return res.returncode == 0
 
 
 # Maps the names of the installed development builds to their pkgvers.
-def dev_packages():
+def dev_packages(root):
     # -s -p prints every case-insensitive substring match of the property, hence the exact comparison.
-    res = run(["xbps-query", "-s", REPO_DIR, "-p", "repository"], stdout=subprocess.PIPE, text=True)
+    res = run(xbps_cmd("xbps-query", root) + ["-s", REPO_DIR, "-p", "repository"], stdout=subprocess.PIPE, text=True)
     pkgs = {}
     for line in res.stdout.splitlines():
         pkgver, _, value = line.partition(": ")
@@ -105,13 +123,13 @@ def dev_packages():
 # A repolocked package is only updated from the repository that it was installed from. REPO_DIR is not
 # configured, so this keeps xbps from replacing development builds, whose versions are commit counts of a branch.
 # Unlike hold, repolock also applies to reverse dependency updates and survives reinstallation.
-def set_repolock(pkgs, lock):
+def set_repolock(root, pkgs, lock):
     if pkgs:
-        run(["xbps-pkgdb", "-m", "repolock" if lock else "repounlock", *pkgs])
+        run(xbps_cmd("xbps-pkgdb", root) + ["-m", "repolock" if lock else "repounlock", *pkgs])
 
 
 def cmd_use(args):
-    remote = load_remote()
+    remote = load_remote(args.root)
 
     arch = xbps_arch()
     recreate_dir(INDEX_DIR)
@@ -129,16 +147,16 @@ def cmd_use(args):
 
     # -i keeps dependencies from being taken from the upstream repository, and -f reinstalls equal or older versions.
     try:
-        run(["xbps-install", "-i", f"--repository={REPO_DIR}", "-yf", *args.packages])
+        install(args.root, ["-i", "-f", *args.packages], [REPO_DIR])
     finally:
-        set_repolock(sorted(dev_packages()), True)
+        set_repolock(args.root, sorted(dev_packages(args.root)), True)
 
     for path in binpkgs:
         os.unlink(path)
 
 
 def cmd_drop(args):
-    dev = dev_packages()
+    dev = dev_packages(args.root)
     if args.all:
         pkgs = sorted(dev)
         if not pkgs:
@@ -150,22 +168,22 @@ def cmd_drop(args):
             raise DevpkgsError(f"not development builds: {', '.join(unknown)}")
         pkgs = args.packages
 
-    run(["xbps-install", "-S"])
-    missing = [p for p in pkgs if not upstream_has(p)]
+    install(args.root, ["-S"], args.repository)
+    missing = [p for p in pkgs if not upstream_has(args.root, p, args.repository)]
     if missing:
         raise DevpkgsError(f"not in the configured repositories, remove them with xbps-remove: {', '.join(missing)}")
 
-    # Without --repository, xbps only sees the configured repositories, and -f also takes older versions.
-    set_repolock(pkgs, False)
+    # REPO_DIR is not passed, so xbps does not see the development builds, and -f also takes older versions.
+    set_repolock(args.root, pkgs, False)
     try:
-        run(["xbps-install", "-yf", *pkgs])
+        install(args.root, ["-f", *pkgs], args.repository)
     finally:
-        dev = dev_packages()
-        set_repolock([p for p in pkgs if p in dev], True)
+        dev = dev_packages(args.root)
+        set_repolock(args.root, [p for p in pkgs if p in dev], True)
 
 
 def cmd_list(args):
-    for pkgver in sorted(dev_packages().values()):
+    for pkgver in sorted(dev_packages(args.root).values()):
         print(pkgver)
 
 
@@ -173,22 +191,32 @@ def main():
     parser = argparse.ArgumentParser(description="Use development builds of packages from a build machine")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    root_parser = argparse.ArgumentParser(add_help=False)
+    root_parser.add_argument(
+        "--root", default="/", metavar="DIR",
+        help="Root of the installation; other roots than / are configured on their next boot (default: /)",
+    )
+
     use_parser = subparsers.add_parser(
-        "use",
+        "use", parents=[root_parser],
         help="Install the newest development builds of packages, or update them",
     )
     use_parser.add_argument("packages", nargs="+", metavar="PACKAGE")
     use_parser.set_defaults(func=cmd_use)
 
     drop_parser = subparsers.add_parser(
-        "drop",
+        "drop", parents=[root_parser],
         help="Replace development builds by the packages of the configured repositories",
+    )
+    drop_parser.add_argument(
+        "-R", "--repository", action="append", default=[], metavar="URL",
+        help="Additional xbps repository for this drop only; can be given multiple times",
     )
     drop_parser.add_argument("--all", action="store_true", help="Drop all development builds")
     drop_parser.add_argument("packages", nargs="*", metavar="PACKAGE")
     drop_parser.set_defaults(func=cmd_drop)
 
-    list_parser = subparsers.add_parser("list", help="List the installed development builds")
+    list_parser = subparsers.add_parser("list", parents=[root_parser], help="List the installed development builds")
     list_parser.set_defaults(func=cmd_list)
 
     args = parser.parse_args()
@@ -200,7 +228,7 @@ def main():
         if args.command != "list" and os.geteuid() != 0:
             raise DevpkgsError("must be run as root")
         args.func(args)
-    except DevpkgsError as e:
+    except (DevpkgsError, XbpsError) as e:
         print(f"devpkgs: error: {e}", file=sys.stderr)
         sys.exit(1)
     except subprocess.CalledProcessError as e:
