@@ -21,6 +21,7 @@ from xbps_tools import XbpsError, xbps_cmd, xbps_install, xbps_tool
 
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 PROVISION = os.path.join(SCRIPT_DIR, "provision-sysroot.py")
+DEVPKGS = os.path.join(SCRIPT_DIR, "devpkgs.py")
 LIVE_HOSTNAME = "managarm"
 
 # The live image's accounts: the managarm user and root with their known passwords, SSH password logins.
@@ -370,6 +371,26 @@ def damaged_packages(root, installed):
     return sorted(damaged)
 
 
+# Returns the names of the installed development builds.
+def dev_packages(root):
+    listing = run([sys.executable, DEVPKGS, "list", "--root", root], stdout=subprocess.PIPE, text=True).stdout
+    return {pkgver.rpartition("-")[0] for pkgver in listing.splitlines()}
+
+
+# Returns false if development builds could not be replaced.
+def repair_dev_packages(root, damaged, action, repositories):
+    if action is None:
+        log(f"warning: leaving damaged development builds as they are: {' '.join(damaged)}; "
+            "see --drop-damaged-devpkgs and --reinstall-damaged-devpkgs")
+        return True
+    cmd = [sys.executable, DEVPKGS, action, "--root", root]
+    if action == "drop":
+        for repository in repositories:
+            cmd += ["-R", repository]
+    log(f"replacing damaged development builds: {' '.join(damaged)}")
+    return subprocess.run(cmd + damaged).returncode == 0
+
+
 def cmd_repair(args):
     target = args.disk.removeprefix("/dev/")
     root = args.mountpoint
@@ -424,20 +445,30 @@ def cmd_repair(args):
     log("updating packages, this takes a while")
     # The root keeps its repository, but its keys may be older than ours.
     provision(root, "--xbps-keys")
-    # xbps refuses to update anything else while xbps itself is out of date.
-    xbps_install(root, arch, ["-S", "-u", "xbps"], args.repository)
-    # TODO: Development builds of devpkgs.py are repolocked to a repository that is not configured, so they are not
-    # updated, and reinstalling them fails. Offer to drop them.
+    xbps_install(root, arch, ["-S"], args.repository)
+    # Development builds of devpkgs.py are repolocked to a repository that is not configured. -u skips them, but
+    # updating or reinstalling them by name fails.
+    if "xbps" in dev_packages(root):
+        log("warning: xbps is a development build and is not updated")
+    else:
+        # xbps refuses to update anything else while xbps itself is out of date.
+        xbps_install(root, arch, ["-u", "xbps"], args.repository)
     xbps_install(root, arch, ["-u"], args.repository)
 
     # xbps only writes its package database once a transaction is complete, so the files of an interrupted
     # transaction can only be found by their hashes.
+    dev_repaired = True
     if args.verify:
         log("verifying the installed files, this takes a while")
         damaged = damaged_packages(root, installed_packages(root))
+        dev = dev_packages(root)
+        damaged_dev = [pkg for pkg in damaged if pkg in dev]
+        damaged = [pkg for pkg in damaged if pkg not in dev]
         if damaged:
             log(f"reinstalling damaged packages: {' '.join(damaged)}")
             xbps_install(root, arch, ["-f", *damaged], args.repository)
+        if damaged_dev:
+            dev_repaired = repair_dev_packages(root, damaged_dev, args.damaged_devpkgs, args.repository)
 
     # e2fsck may have removed directories that packages cannot ship, such as mount points.
     provision(root, "--base-dirs")
@@ -447,6 +478,10 @@ def cmd_repair(args):
     # --force also rewrites files whose content differs from what the ESP's stamp records.
     update_boot = os.path.join(root, "usr/managarm/bin/update-boot.py")
     run([sys.executable, update_boot, "update-esp", "--root", root, "--force"])
+
+    # Only fail now, so that the ESP matches the packages that were updated above.
+    if not dev_repaired:
+        raise InstallError(f"could not replace the damaged development builds: {' '.join(damaged_dev)}")
 
     # update-boot.py's final sync wrote everything back.
     log("done; remove the installation medium and reboot")
@@ -526,11 +561,24 @@ def main():
         "--verify", action="store_true",
         help="Check the hashes of all installed files and reinstall the packages of damaged ones",
     )
+    devpkgs_group = repair_parser.add_mutually_exclusive_group()
+    devpkgs_group.add_argument(
+        "--drop-damaged-devpkgs", dest="damaged_devpkgs", action="store_const", const="drop",
+        help="With --verify, replace damaged development builds of devpkgs.py by the packages of the repositories",
+    )
+    devpkgs_group.add_argument(
+        "--reinstall-damaged-devpkgs", dest="damaged_devpkgs", action="store_const", const="use",
+        help="With --verify, replace damaged development builds of devpkgs.py by the build machine's newest ones",
+    )
     repair_parser.add_argument("-y", "--yes", action="store_true", help="Do not ask for confirmation")
     repair_parser.add_argument("disk", metavar="DISK", help="Disk of the installation, e.g. /dev/nvme0n1")
     repair_parser.set_defaults(func=cmd_repair)
 
     args = parser.parse_args()
+
+    if args.command == "repair" and args.damaged_devpkgs and not args.verify:
+        repair_parser.error("--drop-damaged-devpkgs and --reinstall-damaged-devpkgs need --verify")
+
     try:
         args.func(args)
     except (InstallError, XbpsError) as e:
