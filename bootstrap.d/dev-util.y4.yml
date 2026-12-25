@@ -39,6 +39,13 @@ sources:
         environ:
           'NOCONFIGURE': 'yes'
 
+  # The first two components of the version have to match those of LLVM.
+  - name: spirv-llvm-translator
+    subdir: 'ports'
+    git: 'https://github.com/KhronosGroup/SPIRV-LLVM-Translator.git'
+    tag: 'v21.1.14'
+    version: '21.1.14'
+
 tools:
   - name: host-blueprint-compiler
     labels: [aarch64, riscv64]
@@ -187,6 +194,54 @@ tools:
     install:
       - args: ['make', 'install']
       - args: ['ln', '-svf', pkgconf, '@PREFIX@/bin/pkg-config']
+
+  - name: host-spirv-llvm-translator
+    architecture: noarch
+    from_source: spirv-llvm-translator
+    sources_required:
+      - shaderc-spirv-headers
+    tools_required:
+      - host-cmake
+      - host-llvm-toolchain
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
+        - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
+        - '-DLLVM_DIR=@BUILD_ROOT@/tools/host-llvm-toolchain/lib/cmake/llvm'
+        - '-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=@SOURCE_ROOT@/ports/shaderc-spirv-headers'
+        - '-DLLVM_SPIRV_INCLUDE_TESTS=OFF'
+        - '@THIS_SOURCE_DIR@'
+    compile:
+      - args: ['ninja']
+    install:
+      - args: ['ninja', 'install']
+
+  - name: host-spirv-tools
+    architecture: noarch
+    from_source: shaderc-spirv-tools
+    sources_required:
+      - shaderc-spirv-headers
+    tools_required:
+      - host-cmake
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=Release'
+        - '-DCMAKE_INSTALL_PREFIX=@PREFIX@'
+        - '-DCMAKE_INSTALL_LIBDIR=lib'
+        - '-DSPIRV-Headers_SOURCE_DIR=@SOURCE_ROOT@/ports/shaderc-spirv-headers'
+        - '-DSPIRV_SKIP_TESTS=ON'
+        - '-DSPIRV_WERROR=OFF'
+        - '@THIS_SOURCE_DIR@'
+    compile:
+      - args: ['ninja']
+    install:
+      - args: ['ninja', 'install']
 
   - name: host-tzdb
     stability_level: 'broken' # XXX xbstrap does not handle tar.lz?
