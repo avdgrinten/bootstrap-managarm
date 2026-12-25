@@ -2084,7 +2084,7 @@ packages:
       - wayland-protocols
       - zlib
       - zstd
-    revision: 4
+    revision: 5
     configure:
       - args: ['cp', '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file', 'meson.cross-file']
       - args:
