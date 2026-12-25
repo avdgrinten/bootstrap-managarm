@@ -1,4 +1,37 @@
+sources:
+  - name: intel-xe-firmware-license
+    subdir: ports
+    url: 'https://gitlab.com/kernel-firmware/linux-firmware/-/raw/20261124/LICENSES/LICENSE.xe'
+    filename: 'LICENSE.xe'
+    checksum: 'blake2b:57762fd5cb20c4e6188b4cb7ac5f008f944fd8d9c981bda4e24cc001ea06aada05f8d20b695b1a4a649b177548498803de75cd2c3fac382b0d279f3907475ae9'
+    format: 'raw'
+    version: '20261124'
+
 packages:
+  - name: intel-xe-firmware
+    labels: [x86_64]
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Firmware for Intel Xe GPUs
+      description: This package provides the GuC firmware for the GPU of Panther Lake.
+      spdx: 'LicenseRef-LICENSE.xe'
+      website: 'https://gitlab.com/kernel-firmware/linux-firmware'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['sys-firmware']
+    source:
+      subdir: ports
+      url: 'https://gitlab.com/kernel-firmware/linux-firmware/-/raw/20261124/xe/ptl_guc_70.bin'
+      filename: 'ptl_guc_70.bin'
+      checksum: 'blake2b:88887e79065fc40db32ce6fd13e76df67f69b403bbc2254b91509b470207e286bcc1656e807a9dbee4f355de41da8cc6d824d020f4e82db76535210037277a2d'
+      format: 'raw'
+      version: '20261124'
+    sources_required:
+      - intel-xe-firmware-license
+    build:
+      - args: ['mkdir', '-p', '@THIS_COLLECT_DIR@/usr/lib/firmware/xe']
+      - args: ['cp', '@THIS_SOURCE_DIR@/ptl_guc_70.bin', '@THIS_COLLECT_DIR@/usr/lib/firmware/xe/']
+      - args: ['cp', '@SOURCE_ROOT@/ports/intel-xe-firmware-license/LICENSE.xe', '@THIS_COLLECT_DIR@/usr/lib/firmware/xe/']
+
   - name: nvidia-firmware
     architecture: '@OPTION:arch@'
     metadata:
