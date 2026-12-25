@@ -17,6 +17,8 @@ import sys
 import time
 import tomllib
 
+from xbps_tools import XbpsError, xbps_cmd, xbps_install, xbps_tool
+
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 PROVISION = os.path.join(SCRIPT_DIR, "provision-sysroot.py")
 LIVE_HOSTNAME = "managarm"
@@ -76,32 +78,6 @@ def check_provision(*args):
 # The options for the final provisioning pass that come from the user.
 def config_args(hostname, account_args):
     return ["--hostname", hostname, *account_args]
-
-
-def xbps_tool(name):
-    # On the build host, xbstrap's static xbps is the one that can install Managarm packages.
-    host_tool = os.path.expanduser(f"~/.xbstrap/bin/{name}")
-    if os.path.exists(host_tool):
-        return host_tool
-    tool = shutil.which(name)
-    if not tool:
-        raise InstallError(f"{name} not found")
-    return tool
-
-
-def xbps_cmd(name, root):
-    # The host's xbps may have been built with another sysconfdir, so name the root's config explicitly.
-    conf_dir = os.path.abspath(os.path.join(root, "etc/xbps.d"))
-    return [xbps_tool(name), "-r", root, "-C", conf_dir]
-
-
-def xbps_install(root, arch, args, repositories=()):
-    cmd = xbps_cmd("xbps-install", root) + ["-y", "-U"]
-    for repository in repositories:
-        cmd += ["-R", repository]
-    # XBPS_TARGET_ARCH skips the package scripts even if it matches the native architecture, and -U
-    # keeps the packages unconfigured, so that xbps-reconfigure configures them on the next boot.
-    run(cmd + args, env={**os.environ, "XBPS_TARGET_ARCH": arch})
 
 
 def populate_root(root, arch, channel, packages, hostname, account_args, repositories=()):
@@ -557,7 +533,7 @@ def main():
     args = parser.parse_args()
     try:
         args.func(args)
-    except InstallError as e:
+    except (InstallError, XbpsError) as e:
         print(f"managarm-install: error: {e}", file=sys.stderr)
         sys.exit(1)
     except subprocess.CalledProcessError as e:
