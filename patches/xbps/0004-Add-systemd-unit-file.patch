@@ -1,7 +1,7 @@
-From beef94c819409f8e1813f07468f041c4806ef1e7 Mon Sep 17 00:00:00 2001
+From 40124b7da9d06eee5306f12aecee3ec6956e841a Mon Sep 17 00:00:00 2001
 From: Dennis Bonke <admin@dennisbonke.com>
 Date: Mon, 17 Mar 2025 20:34:07 +0100
-Subject: [PATCH 4/5] Add systemd unit file
+Subject: [PATCH 4/4] Add systemd unit file
 
 ---
  xbps.service | 23 +++++++++++++++++++++++
@@ -10,7 +10,7 @@ Subject: [PATCH 4/5] Add systemd unit file
 
 diff --git a/xbps.service b/xbps.service
 new file mode 100644
-index 0000000..59497b2
+index 00000000..59497b2a
 --- /dev/null
 +++ b/xbps.service
 @@ -0,0 +1,23 @@
