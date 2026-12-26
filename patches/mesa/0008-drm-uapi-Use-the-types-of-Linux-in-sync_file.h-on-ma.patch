@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Sat, 26 Dec 2026 09:55:33 +0100
+Subject: [PATCH 8/8] drm-uapi: Use the types of Linux in sync_file.h on
+ managarm
+
+---
+ include/drm-uapi/sync_file.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/drm-uapi/sync_file.h b/include/drm-uapi/sync_file.h
+index e318ac273a2..def7a8c5be3 100644
+--- a/include/drm-uapi/sync_file.h
++++ b/include/drm-uapi/sync_file.h
+@@ -6,7 +6,7 @@
+ #ifndef _UAPI_LINUX_SYNC_H
+ #define _UAPI_LINUX_SYNC_H
+ 
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__managarm__)
+ 
+ #include <linux/ioctl.h>
+ #include <linux/types.h>
+-- 
+2.47.3
+

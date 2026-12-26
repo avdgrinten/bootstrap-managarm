@@ -2084,7 +2084,7 @@ packages:
       - wayland-protocols
       - zlib
       - zstd
-    revision: 6
+    revision: 7
     configure:
       - args: ['cp', '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file', 'meson.cross-file']
       - args:
@@ -2106,7 +2106,10 @@ packages:
         #- '--buildtype=debug'
         - '-Dglx=dri'
         - '-Dplatforms=wayland,x11'
-        - '-Dgallium-drivers=llvmpipe,virgl,zink'
+        - !managarm::arch_ite
+          arch: [x86_64]
+          then: '-Dgallium-drivers=llvmpipe,virgl,zink,iris'
+          else: '-Dgallium-drivers=llvmpipe,virgl,zink'
         # swrast is lavapipe, Mesa's software Vulkan driver.
         - !managarm::arch_ite
           arch: [x86_64]
