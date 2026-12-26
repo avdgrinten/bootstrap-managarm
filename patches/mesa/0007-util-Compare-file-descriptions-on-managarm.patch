@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
+Date: Sat, 26 Dec 2026 09:45:05 +0100
+Subject: [PATCH 7/7] util: Compare file descriptions on managarm
+
+---
+ src/util/os_file.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/util/os_file.c b/src/util/os_file.c
+index 7d99383e8b7..518ccf39a75 100644
+--- a/src/util/os_file.c
++++ b/src/util/os_file.c
+@@ -243,7 +243,7 @@ os_same_file_description(int fd1, int fd2)
+    if (fd1 == fd2)
+       return 0;
+ 
+-#if DETECT_OS_LINUX
++#if DETECT_OS_LINUX || DETECT_OS_MANAGARM
+    /* Use F_DUPFD_QUERY if available. */
+    int r = fcntl(fd1, F_DUPFD_QUERY, fd2);
+ 
+-- 
+2.47.3
+
