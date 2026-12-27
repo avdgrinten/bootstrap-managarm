@@ -1,119 +1,18 @@
-From 50e1913a4b2e5da378f631ab1e848c1986babc16 Mon Sep 17 00:00:00 2001
+From 1c3b8118ed70c7ece60e31936afd40cf290f99f2 Mon Sep 17 00:00:00 2001
 From: Alexander van der Grinten <alexander.vandergrinten@gmail.com>
 Date: Sat, 9 May 2020 18:46:34 +0200
-Subject: [PATCH 1/5] Managarm-specific changes
+Subject: [PATCH 1/4] Managarm-specific changes
 
 Signed-off-by: Dennis Bonke <admin@dennisbonke.com>
 ---
- bin/xbps-create/main.c                  | 1 +
- bin/xbps-install/util.c                 | 1 +
- bin/xbps-pkgdb/check_pkg_alternatives.c | 1 +
- bin/xbps-pkgdb/check_pkg_symlinks.c     | 1 +
- configure                               | 2 +-
- lib/compat/strcasestr.c                 | 1 +
- lib/fetch/common.c                      | 1 +
- lib/fetch/ftp.c                         | 3 ++-
- lib/fetch/http.c                        | 1 +
- 9 files changed, 10 insertions(+), 2 deletions(-)
+ lib/fetch/ftp.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/bin/xbps-create/main.c b/bin/xbps-create/main.c
-index 373e744..1f594ad 100644
---- a/bin/xbps-create/main.c
-+++ b/bin/xbps-create/main.c
-@@ -39,6 +39,7 @@
- #include <ftw.h>
- #include <fcntl.h>
- #include <libgen.h>
-+#include <limits.h>
- #include <locale.h>
- #include <dirent.h>
- 
-diff --git a/bin/xbps-install/util.c b/bin/xbps-install/util.c
-index 7cabdd1..398b654 100644
---- a/bin/xbps-install/util.c
-+++ b/bin/xbps-install/util.c
-@@ -31,6 +31,7 @@
- #include <string.h>
- #include <strings.h>
- #include <sys/ioctl.h>
-+#include <termios.h>
- #include <assert.h>
- 
- #include <xbps.h>
-diff --git a/bin/xbps-pkgdb/check_pkg_alternatives.c b/bin/xbps-pkgdb/check_pkg_alternatives.c
-index 90c4109..dc3f6d7 100644
---- a/bin/xbps-pkgdb/check_pkg_alternatives.c
-+++ b/bin/xbps-pkgdb/check_pkg_alternatives.c
-@@ -32,6 +32,7 @@
- #include <assert.h>
- #include <unistd.h>
- #include <libgen.h>
-+#include <limits.h>
- #include <sys/param.h>
- 
- #include <xbps.h>
-diff --git a/bin/xbps-pkgdb/check_pkg_symlinks.c b/bin/xbps-pkgdb/check_pkg_symlinks.c
-index 851e677..782ed53 100644
---- a/bin/xbps-pkgdb/check_pkg_symlinks.c
-+++ b/bin/xbps-pkgdb/check_pkg_symlinks.c
-@@ -31,6 +31,7 @@
- #include <assert.h>
- #include <unistd.h>
- #include <libgen.h>
-+#include <limits.h>
- #include <sys/param.h>
- 
- #include <xbps.h>
-diff --git a/configure b/configure
-index 57df730..444cf95 100755
---- a/configure
-+++ b/configure
-@@ -275,7 +275,7 @@ fi
- #
- # Check for some compiler warning flags.
- #
--for f in all extra error shadow "format=2" missing-prototypes \
-+for f in all extra shadow "format=2" missing-prototypes \
- 	missing-declarations nested-externs vla overlength-strings \
- 	unsafe-loop-optimizations undef sign-compare \
- 	missing-include-dirs old-style-definition \
-diff --git a/lib/compat/strcasestr.c b/lib/compat/strcasestr.c
-index e7861c2..5180af5 100644
---- a/lib/compat/strcasestr.c
-+++ b/lib/compat/strcasestr.c
-@@ -36,6 +36,7 @@
- #include <assert.h>
- #include <ctype.h>
- #include <string.h>
-+#include <strings.h>
- 
- /*
-  * Find the first occurrence of find in s, ignore case.
-diff --git a/lib/fetch/common.c b/lib/fetch/common.c
-index 7180c6e..86306cf 100644
---- a/lib/fetch/common.c
-+++ b/lib/fetch/common.c
-@@ -34,6 +34,7 @@
- #include "compat.h"
- 
- #include <sys/types.h>
-+#include <sys/select.h>
- #include <sys/socket.h>
- #include <sys/time.h>
- #include <sys/uio.h>
 diff --git a/lib/fetch/ftp.c b/lib/fetch/ftp.c
-index 28296a0..0fac406 100644
+index 877b70db..13108296 100644
 --- a/lib/fetch/ftp.c
 +++ b/lib/fetch/ftp.c
-@@ -77,6 +77,7 @@
- #include <stdio.h>
- #include <stdlib.h>
- #include <string.h>
-+#include <strings.h>
- #include <time.h>
- #include <unistd.h>
- 
-@@ -147,7 +148,7 @@ unmappedaddr(struct sockaddr_in6 *sin6, socklen_t *len)
+@@ -138,7 +138,7 @@ unmappedaddr(struct sockaddr_in6 *sin6, socklen_t *len)
  	sin4->sin_port = port;
  	sin4->sin_family = AF_INET;
  	*len = sizeof(struct sockaddr_in);
@@ -122,18 +21,6 @@ index 28296a0..0fac406 100644
  	sin4->sin_len = sizeof(struct sockaddr_in);
  #endif
  }
-diff --git a/lib/fetch/http.c b/lib/fetch/http.c
-index f7b9142..b068464 100644
---- a/lib/fetch/http.c
-+++ b/lib/fetch/http.c
-@@ -76,6 +76,7 @@
- #include <stdio.h>
- #include <stdlib.h>
- #include <string.h>
-+#include <strings.h>
- #include <time.h>
- #include <unistd.h>
- 
 -- 
-2.51.1
+2.47.3
 

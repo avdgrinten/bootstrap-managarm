@@ -1506,8 +1506,8 @@ packages:
     source:
       subdir: ports
       git: 'https://github.com/void-linux/xbps.git'
-      tag: '0.59.2'
-      version: '0.59.2.1'
+      tag: '0.60.7'
+      version: '0.60.7'
       tools_required:
         - host-pkg-config
     tools_required:
@@ -1518,7 +1518,7 @@ packages:
       - lz4
       - openssl
       - zlib
-    revision: 12
+    revision: 1
     configure:
       - args: ['cp', '-r', '@THIS_SOURCE_DIR@/.', '@THIS_BUILD_DIR@']
       - args:
