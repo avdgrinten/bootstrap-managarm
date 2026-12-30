@@ -53,7 +53,7 @@ packages:
       - mlibc
       - qtbase6
       - qtdeclarative6
-    revision: 7
+    revision: 8
     configure:
       - args:
         - 'cmake'
