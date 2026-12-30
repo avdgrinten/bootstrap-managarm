@@ -56,7 +56,7 @@ tasks:
       - 'managarm'
       - '--groups'
       - 'managarm'
-      - 'wheel,users'
+      - 'wheel,users,video,audio,kvm'
       - '--password-hash'
       - 'managarm'
       - 'WJg36EZUlJ96k'
