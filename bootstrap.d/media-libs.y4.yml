@@ -1092,6 +1092,63 @@ packages:
       - name: harfbuzz-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: kquickimageeditor
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: QtQuick components providing basic image editing capabilities
+      description: This package provides a set of QtQuick components that provide basic image editing capabilities.
+      spdx: 'LGPL-2.1-or-later'
+      website: 'https://invent.kde.org/libraries/kquickimageeditor'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['media-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/KDE/kquickimageeditor.git'
+      tag: 'v0.6.2.1'
+      version: '0.6.2.1'
+    tools_required:
+      - system-gcc
+      - host-cmake
+      - host-ecm
+      - host-kconfig
+      - host-qt6
+    pkgs_required:
+      - mlibc
+      - kconfig
+      - opencv
+      - qtbase6
+      - qtdeclarative6
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        ### from ecm.class
+        - '-DQT_MAJOR_VERSION=6'
+        - '-DBUILD_TESTING=OFF'
+        - '-DBUILD_QCH=FALSE'
+        - '-DKDE_INSTALL_USE_QT_SYS_PATHS=ON'
+        - '-DKDE_INSTALL_QMLDIR=/usr/lib/qt6/qml'
+        - '-DKDE_INSTALL_PLUGINDIR=/usr/lib/qt6/plugins'
+        - '-DKDE_INSTALL_QTPLUGINDIR=/usr/lib/qt6/plugins'
+        ### end ecm.class
+        - '-DKF_IGNORE_PLATFORM_CHECK=TRUE' # We're porting, and this is the recommended way to do it.
+        - '-DKF6_HOST_TOOLING=@BUILD_ROOT@/tools/host-kconfig/lib/x86_64-linux-gnu/cmake/'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: kquickimageeditor-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: lcms
     architecture: '@OPTION:arch@'
     metadata:
