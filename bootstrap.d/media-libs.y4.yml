@@ -1852,6 +1852,53 @@ packages:
       - name: libtheora-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: libva
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Video Acceleration API library
+      description: This package provides libva, the implementation of the Video Acceleration API (VA-API).
+      spdx: 'MIT'
+      website: 'https://github.com/intel/libva'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['media-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/intel/libva.git'
+      tag: '2.24.1'
+      version: '2.24.1'
+    tools_required:
+      - system-gcc
+      - host-pkg-config
+      - virtual: pkgconfig-for-target
+        triple: "@OPTION:arch-triple@"
+    pkgs_required:
+      - mlibc
+      - libdrm
+    revision: 1
+    configure:
+      - args:
+        - 'meson'
+        - 'setup'
+        - '--cross-file'
+        - '@SOURCE_ROOT@/scripts/meson-@OPTION:arch-triple@.cross-file'
+        - '--prefix=/usr'
+        - '--libdir=lib'
+        - '--buildtype=debugoptimized'
+        - '-Dwith_x11=no'
+        - '-Dwith_glx=no'
+        - '-Dwith_wayland=no'
+        - '-Dwith_win32=no'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: libva-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: libvorbis
     architecture: '@OPTION:arch@'
     metadata:
