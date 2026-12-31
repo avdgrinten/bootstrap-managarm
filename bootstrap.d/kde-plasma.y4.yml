@@ -662,6 +662,7 @@ packages:
       - libinput
       - libplasma
       - libxcvt
+      - pipewire
       - plasma-activities
       - qt5compat
       - qtbase6
@@ -672,7 +673,7 @@ packages:
       - qttools6
       - qtwayland6
       - xwayland
-    revision: 4
+    revision: 5
     configure:
       - args:
         - 'cmake'
