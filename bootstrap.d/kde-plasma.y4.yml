@@ -394,6 +394,73 @@ packages:
       - name: knighttime-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: kpipewire
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Components relating to PipeWire use in Plasma
+      description: This package provides a set of convenient classes to use PipeWire in Qt projects.
+      spdx: 'LGPL-2.1-only OR LGPL-3.0-only'
+      website: 'https://kde.org/plasma-desktop'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['kde-plasma']
+    source:
+      subdir: 'ports'
+      git: 'https://invent.kde.org/plasma/kpipewire.git'
+      tag: 'v6.6.4'
+      version: '6.6.4'
+    tools_required:
+      - system-gcc
+      - host-cmake
+      - host-ecm
+      - host-pkg-config
+      - host-qt6
+      - virtual: pkgconfig-for-target
+        triple: "@OPTION:arch-triple@"
+    pkgs_required:
+      - mlibc
+      - ffmpeg
+      - kcoreaddons
+      - ki18n
+      - libdrm
+      - libepoxy
+      - libglvnd
+      - libva
+      - mesa
+      - pipewire
+      - qtbase6
+      - qtdeclarative6
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DECM_DIR=@BUILD_ROOT@/tools/host-ecm'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        ### from ecm.class
+        - '-DQT_MAJOR_VERSION=6'
+        - '-DBUILD_TESTING=OFF'
+        - '-DBUILD_QCH=FALSE'
+        - '-DKDE_INSTALL_USE_QT_SYS_PATHS=ON'
+        - '-DKDE_INSTALL_QMLDIR=/usr/lib/qt6/qml'
+        - '-DKDE_INSTALL_PLUGINDIR=/usr/lib/qt6/plugins'
+        - '-DKDE_INSTALL_QTPLUGINDIR=/usr/lib/qt6/plugins'
+        ### end ecm.class
+        - '-DKF_IGNORE_PLATFORM_CHECK=TRUE' # We're porting, and this is the recommended way to do it.
+        - '@THIS_SOURCE_DIR@'
+        environ:
+          PKG_CONFIG: '@OPTION:arch-triple@-pkg-config'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: kpipewire-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: kscreenlocker
     architecture: '@OPTION:arch@'
     metadata:
