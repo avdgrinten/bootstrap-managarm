@@ -2251,6 +2251,72 @@ packages:
       - name: opencolorio-dbg
         include: ['/usr/lib/debug/**']
 
+  - name: opencv
+    architecture: '@OPTION:arch@'
+    metadata:
+      summary: Open Source Computer Vision Library
+      description: This package provides the core and imgproc modules of the OpenCV computer vision library.
+      spdx: 'Apache-2.0'
+      website: 'https://opencv.org/'
+      maintainer: "Alexander van der Grinten <avdgrinten@managarm.org>"
+      categories: ['media-libs']
+    source:
+      subdir: 'ports'
+      git: 'https://github.com/opencv/opencv.git'
+      tag: '4.14.0'
+      version: '4.14.0'
+    tools_required:
+      - system-gcc
+      - host-cmake
+    pkgs_required:
+      - mlibc
+      - zlib
+    revision: 1
+    configure:
+      - args:
+        - 'cmake'
+        - '-GNinja'
+        - '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        - '-DCMAKE_TOOLCHAIN_FILE=@SOURCE_ROOT@/scripts/CMakeToolchain-@OPTION:arch-triple@.txt'
+        - '-DCMAKE_INSTALL_PREFIX=/usr'
+        - '-DCMAKE_INSTALL_LIBDIR=lib'
+        - '-DBUILD_SHARED_LIBS=ON'
+        - '-DBUILD_LIST=core,imgproc' # The other modules need more dependencies.
+        - '-DBUILD_TESTS=OFF'
+        - '-DBUILD_PERF_TESTS=OFF'
+        - '-DBUILD_EXAMPLES=OFF'
+        - '-DBUILD_DOCS=OFF'
+        - '-DBUILD_JAVA=OFF'
+        - '-DBUILD_opencv_apps=OFF'
+        - '-DBUILD_ZLIB=OFF'
+        # These are downloaded or built from bundled sources.
+        - '-DWITH_ADE=OFF'
+        - '-DWITH_IPP=OFF'
+        - '-DWITH_ITT=OFF'
+        - '-DWITH_KLEIDICV=OFF'
+        - '-DWITH_EIGEN=OFF'
+        - '-DWITH_LAPACK=OFF'
+        - '-DWITH_OPENCL=OFF'
+        # Only used by the modules that are not built.
+        - '-DWITH_FLATBUFFERS=OFF'
+        - '-DWITH_JASPER=OFF'
+        - '-DWITH_JPEG=OFF'
+        - '-DWITH_OPENJPEG=OFF'
+        - '-DWITH_PNG=OFF'
+        - '-DWITH_PROTOBUF=OFF'
+        - '-DWITH_TIFF=OFF'
+        - '-DWITH_WEBP=OFF'
+        - '@THIS_SOURCE_DIR@'
+    build:
+      - args: ['ninja']
+      - args: ['ninja', 'install']
+        environ:
+          DESTDIR: '@THIS_COLLECT_DIR@'
+      - args: ['@SOURCE_ROOT@/scripts/split-debug.py', '--binutils', '@THIS_COLLECT_DIR@']
+    subpackages:
+      - name: opencv-dbg
+        include: ['/usr/lib/debug/**']
+
   - name: openjph
     architecture: '@OPTION:arch@'
     metadata:
